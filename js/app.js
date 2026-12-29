@@ -16,11 +16,11 @@ const nova = () => ({ sel: [], sel2: '', frasco: '', troca: false, viu: false, c
 const X = window.__uivo = {
   tela: 'inicio', modo: '', code: '', g: null, eu, ui: nova(), rede: null, ocupado: false, erro: '', digitado: '', demora: false, nomes: LS.ler('nomes', ['', '', '', '', '', '']), tr: { n: 8, papel: '' },
   perfil: LS.ler('perfil' + sufixo) || { nome: '', sim: um(SIMBOLOS), cor: um(CORES) },
-  conf: Object.assign({ som: true, musica: true, narrador: 'biu', narra: 'auto', vibra: true, grande: matchMedia('(min-width:1px)').matches && false, calmo: matchMedia('(prefers-reduced-motion: reduce)').matches }, LS.ler('conf', {})),
+  conf: Object.assign({ som: true, musica: true, fala: 'completa', narra: 'auto', vibra: true, grande: matchMedia('(min-width:1px)').matches && false, calmo: matchMedia('(prefers-reduced-motion: reduce)').matches }, LS.ler('conf', {})),
   jaOpinou: () => !!X.g && LS.ler('opinou') === partida(), dono: () => !!X.g && (X.modo === 'umso' || X.g.meta.dono === X.eu), volta: '',
   relogio: () => X.g && X.g.meta.ate && X.g.meta.fase === 'dia' ? `<div class="reloj rl" data-ate="${X.g.meta.ate}"></div>` : '',
 };
-Som.ajustar(X.conf);
+Som.ajustar(X.conf); Som.aoFalar(() => p2()); X.falando = Som.falando; X.narra = () => narrando(); let abertura = false;
 const agora = () => (X.rede ? X.rede.agora() : Date.now());
 const vibra = p => { if (X.conf.vibra && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
 const link = () => location.origin + location.pathname + '#r=' + X.code;
@@ -49,7 +49,7 @@ let chave = '';
 function pinta() {
   const g = X.g, k = X.tela + (X.tela === 'jogo' && g ? g.meta.seq + (X.modo === 'umso' ? X.ui.aberto + vez() : '') : ''), mudou = k !== chave; chave = k;
   document.body.className = [X.conf.grande && 'grande', X.conf.calmo && 'calmo', X.modo === 'tv' && X.tela === 'jogo' && 'na-tv'].filter(Boolean).join(' ');
-  pintar(ap, `<div class="palco-g" data-k="${esc(k)}" ${(X.tela === 'jogo' && (X.ui.cena || X.ui.festaOn)) || X.ui.papel || X.ui.menu ? 'inert' : ''}>${tela()}</div>${X.tela === 'jogo' && X.ui.cena ? T.cena(X) : ''}${X.tela === 'jogo' && X.ui.festaOn ? T.festa(X) : ''}${X.ui.papel ? T.detalhe(X) : ''}${X.ui.menu ? T.menu(X) : ''}${X.aviso ? `<div class="torrada" data-k="tor">${esc(X.aviso)}</div>` : ''}`);
+  pintar(ap, `<div class="palco-g" data-k="${esc(k)}" ${(X.tela === 'jogo' && (X.ui.cena || X.ui.festaOn)) || X.ui.papel || X.ui.menu ? 'inert' : ''}>${tela()}</div>${X.tela === 'jogo' && X.ui.cena ? T.cena(X) : ''}${X.tela === 'jogo' && X.ui.festaOn ? T.festa(X) : ''}${X.tela === 'jogo' && !X.ui.papel && !X.ui.menu && Som.falando() ? T.narrando() : ''}${X.ui.papel ? T.detalhe(X) : ''}${X.ui.menu ? T.menu(X) : ''}${X.aviso ? `<div class="torrada" data-k="tor">${esc(X.aviso)}</div>` : ''}`);
   if (mudou) window.scrollTo(0, 0);
   qr(); tique();
 }
@@ -75,7 +75,7 @@ function chegou(g) {
   if (X.modo === 'mesa' && !presente && g.j[X.eu]) presente = X.rede.presenca(X.code, `j/${X.eu}/on`);
   if (X.modo === 'tv' && !presente) presente = X.rede.presenca(X.code, 'meta/tv');
   if (m.seq !== seq) {
-    const abriu = primeiro; seq = m.seq; const segura = X.ui.segura; X.ui = Object.assign(nova(), { menu: false, novas: X.ui.novas, segura: null }); X.demora = false; proximo.clear(); falouTempo = false;
+    const abriu = primeiro; seq = m.seq; Som.calar(); const segura = X.ui.segura; X.ui = Object.assign(nova(), { menu: false, novas: X.ui.novas, segura: null }); X.demora = false; proximo.clear(); falouTempo = false;
     if (m.fase === 'sala') { X.ui.novas = null; }
     if (g.ult && g.ult.id !== ultVisto && !abriu) { ultVisto = g.ult.id; abrirCena(g.ult); } else { ultVisto = g.ult ? g.ult.id : null; entrou(abriu); }
   }
@@ -87,7 +87,7 @@ function entrou(calado) {
   amb({ sala: 'sala', folheto: 'noite', noite: 'noite', dia: 'dia', berlinda: 'tensao', juri: 'tensao', voto: 'tensao', tiro: 'tensao', fim: '' }[f] || '');
   if (f === 'fim') return aoFim(calado); if (calado) return;
   if (f !== 'sala') vibra(f === 'berlinda' && m.reu === X.eu ? [80, 60, 80, 60, 200] : 40);
-  if (f === 'folheto') { fx('uivo'); falar('abre').then(() => X.g && X.g.meta.fase === 'folheto' && falar('folheto')); Som.aquecer(['noite1', 'sumiu', 'paz', 'debate', 'berlinda', 'julgar']); }
+  if (f === 'folheto') { fx('uivo'); if (!abertura) { setTimeout(() => { if (Som.falando()) abertura = true; }, 900); falar('abre').then(d => { if (d && X.g && X.g.meta.fase === 'folheto') falar(X.modo === 'umso' ? 'passa' : 'folheto'); }); } Som.aquecer(['noite1', 'sumiu', 'paz', 'debate', 'berlinda', 'julgar']); }
   if (f === 'noite') { fx('uivo'); setTimeout(() => X.g && X.g.meta.fase === 'noite' && falar(m.rodada === 1 ? 'noite1' : 'noite'), 1300); }
   if (f === 'dia' && !(g.ult && g.ult.tipo === 'juri' && g.ult.r === m.rodada)) falar('debate');
   if (f === 'berlinda') { fx('berlinda'); setTimeout(() => falar('berlinda'), 700); }
@@ -117,7 +117,7 @@ function passo() {
   if (s.t === 'saci') { fx('vitoria'); k = X.g.fim && X.g.fim.time === 'saci' ? '' : 'fim_saci'; min = 4200; } if (s.t === 'vazio') k = 'vazio'; if (s.t === 'tiro') { fx('carimbo'); }
   p2(); const id = c.id, i = c.i, t0 = Date.now(), ok = () => X.ui.cena && X.ui.cena.id === id && X.ui.cena.i === i;
   const ir = () => { if (!ok()) return; if (X.ui.segura === 'seg') { tCena = setTimeout(ir, 900); return; } maisCena(); };
-  (k ? falar(k) : Promise.resolve(0)).then(() => { if (ok()) tCena = setTimeout(ir, Math.max(500, min - (Date.now() - t0))); });
+  Promise.race([k ? falar(k) : Promise.resolve(0), new Promise(o => setTimeout(o, 4500))]).then(() => { if (ok()) tCena = setTimeout(ir, Math.max(500, min - (Date.now() - t0))); });
 }
 function maisCena() { const c = X.ui.cena; if (!c) return; if (c.i < c.passos.length - 1) { c.i++; passo(); } else { clearTimeout(tCena); X.ui.cena = null; [...proximo.keys()].forEach(k => proximo.delete(k)); entrou(); p2(); } }
 function aoFim(calado) {
@@ -171,7 +171,7 @@ function local(modo, ps, extra) { const r = memoria(), g = { meta: Object.assign
 const muda = f => { const s = X.g.meta.seq; return X.rede.transacao(X.code, g => { if (!g || g.meta.seq !== s) return undefined; f(g); return g; }); };
 const A = {
   ir(e, v) { guardaPerfil(); Som.fx('toque'); X.erro = ''; X.ui.menu = false; X.ui.papel = null; if (v === 'jogo') { X.tela = X.g ? 'jogo' : 'inicio'; } else { if (v === 'inicio' && X.g) desligar(); X.tela = v; if (v === 'entrar') X.code = ''; } p2(); },
-  som() { conf('som', !X.conf.som); }, cf(e, v) { conf(v, !X.conf[v]); }, narr(e, v) { conf('narrador', v); Som.falar('debate'); }, narra(e, v) { conf('narra', v); },
+  som() { conf('som', !X.conf.som); }, cf(e, v) { conf(v, !X.conf[v]); }, fala(e, v) { if (v !== 'muda') LS.por('falaAntes', v); conf('fala', v); if (v === 'muda') Som.calar(); else if (e && X.tela === 'ajustes') Som.falar('debate', true); }, cala() { A.fala(null, X.conf.fala === 'muda' ? LS.ler('falaAntes') || 'completa' : 'muda'); aviso(X.conf.fala === 'muda' ? 'Narrador calado. Toque de novo no topo para ligar.' : 'Narrador ligado.'); }, pula() { Som.calar(); p2(); }, narra(e, v) { conf('narra', v); },
   sim(e, v) { guardaPerfil(); X.perfil.sim = v; Som.fx('marca'); guardaPerfil(); p2(); }, cor(e, v) { guardaPerfil(); X.perfil.cor = v; Som.fx('marca'); guardaPerfil(); p2(); },
   criar() { guardaPerfil(); if (!X.perfil.nome) { X.erro = 'Escreva seu nome primeiro.'; return p2(); }
     tenta(async () => { const r = await redeMesa(); X.rede = r; let c; for (let i = 0; i < 6; i++) { c = sorteia(4, 'ABCDEFGHJKMNPQRSTUVWXYZ'); if (!(await r.existe(c))) break; } await r.criar(c, { meta: { fase: 'sala', seq: 1, rodada: 0, dono: eu, criado: r.agora(), t0: r.agora(), ate: 0 }, regras: Object.assign({}, L.REGRAS, { estreia: !LS.ler('mesa') }), j: { [eu]: ficha() } }); lembra(c); history.replaceState(null, '', '#r=' + c); ligar(r, c, 'mesa'); }); },
@@ -210,7 +210,7 @@ const A = {
   verFesta() { fx('vitoria'); festa(); },
   mandar() { X.ocupado = true; p2(); const g = X.g; cartaz(g, T.V_TIT[g.fim.time], (L.destaques(g)[0] ? `${L.destaques(g)[0].t}: ${L.nome(g, L.destaques(g)[0].p)}` : '')).then(async b => { const f = new File([b], 'a-vila-dorme.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], text: T.V_TIT[g.fim.time] + ' ' + location.origin + location.pathname }).catch(() => {}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'a-vila-dorme.png'; a.click(); aviso('Folheto salvo'); } }).catch(e => { console.error(e); aviso('Não deu para fazer o folheto.'); }).finally(() => { X.ocupado = false; p2(); }); },
   // miudezas
-  papel(e, v) { X.ui.papel = v; Som.fx('toque'); p2(); }, ouvir(e, v) { Som.falar('p_' + v); }, menu() { X.ui.menu = true; X.ui.certeza = ''; p2(); }, fecha() { X.ui.menu = false; X.ui.papel = null; Som.calar(); p2(); },
+  papel(e, v) { X.ui.papel = v; Som.fx('toque'); p2(); }, ouvir(e, v) { Som.falar('p_' + v, true); }, menu() { X.ui.menu = true; X.ui.certeza = ''; p2(); }, fecha() { X.ui.menu = false; X.ui.papel = null; Som.calar(); p2(); },
   encerrar() { if (X.ui.certeza !== 'enc') { X.ui.certeza = 'enc'; return p2(); } X.ui.menu = false; if (X.modo === 'treino') return A.sair(null, null, true); muda(g => L.voltarSala(g, agora())); },
   sair(e, v, ja) { if (!ja && X.ui.menu && X.ui.certeza !== 'sair') { X.ui.certeza = 'sair'; return p2(); } const { rede: r, code: c, g, modo } = X; if (modo === 'mesa' && g && g.meta.fase === 'sala' && g.j[eu]) { const resto = L.pids(g).filter(p => p !== eu && !g.j[p].bot); if (!resto.length) r.apagar(c); else r.mudar(c, Object.assign({ ['j/' + eu]: null }, g.meta.dono === eu ? { 'meta/dono': resto[0] } : {})); } desligar(); X.code = ''; X.volta = ''; LS.por('ultima', null); X.eu = eu; X.ui = nova(); X.tela = 'inicio'; history.replaceState(null, '', location.pathname + location.search); p2(); },
 };

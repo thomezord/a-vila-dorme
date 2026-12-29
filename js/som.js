@@ -1,6 +1,9 @@
 // Narrador gravado, efeitos e trilha feitos na hora com Web Audio.
-let ctx, mestre, trilha, efeitos, voz, amb = '', parar = null, indice = null, conf = { som: true, musica: true, narrador: 'biu' }, tocando = null;
+let ctx, mestre, trilha, efeitos, voz, amb = '', parar = null, indice = null, conf = { som: true, musica: true, fala: 'completa' }, tocando = null, avisa = () => {};
 const buf = new Map();
+/** Avisa a tela quando o narrador começa ou para de falar, para o botão de pular aparecer e sumir. */
+export const aoFalar = f => { avisa = f; };
+export const falando = () => !!tocando;
 export function ajustar(c) { Object.assign(conf, c); if (mestre) mestre.gain.value = conf.som ? 1 : 0; if (!conf.musica) ambiente(''); }
 export async function acordar() {
   if (!ctx) {
@@ -14,19 +17,22 @@ export async function acordar() {
 }
 document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden && !tocando) ctx.suspend(); else ctx.resume(); });
 
-async function carregar(nome) { const k = conf.narrador + '/' + nome; if (buf.has(k)) return buf.get(k); const p = fetch(`voz/${k}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))); buf.set(k, p); p.catch(() => buf.delete(k)); return p; }
-const ultima = {};
-/** Fala uma linha do narrador e devolve uma promessa que termina junto com ela. */
-export async function falar(chave) {
-  if (!ctx || !conf.som || !indice || !indice[chave]) return 0;
-  const n = indice[chave]; let i = Math.floor(Math.random() * n); if (n > 1 && i === ultima[chave]) i = (i + 1) % n; ultima[chave] = i;
+async function carregar(nome) { const k = 'cordel/' + nome; if (buf.has(k)) return buf.get(k); const p = fetch(`voz/${k}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))); buf.set(k, p); p.catch(() => buf.delete(k)); return p; }
+const baralho = {}, CURTA = /^(noite|sumi|paz|fim_|p_)/;
+/** Sorteia sem repetir até todas as versões da fala terem tocado. */
+function carta(chave, n) { let b = baralho[chave]; if (!b || !b.length) { const ant = b && b.ant; b = baralho[chave] = [...Array(n).keys()].sort(() => Math.random() - .5); if (n > 1 && b[0] === ant) b.push(b.shift()); } const i = b.shift(); b.ant = i; return i; }
+/** Fala uma linha do narrador e devolve uma promessa que termina junto com ela (0 se foi pulada ou não tocou). `forca` ignora o narrador mudo. */
+let pedido = 0;
+export async function falar(chave, forca) {
+  if (!ctx || !conf.som || !indice || !indice[chave] || (!forca && (conf.fala === 'muda' || (conf.fala === 'curta' && !CURTA.test(chave))))) return 0;
+  const i = carta(chave, indice[chave]), vez = ++pedido;
   try {
-    const b = await carregar(chave + i); calar(); const s = ctx.createBufferSource(); s.buffer = b; s.connect(voz); tocando = s;
+    const b = await carregar(chave + i); if (vez !== pedido) return 0; calar(); pedido = vez; const s = ctx.createBufferSource(); s.buffer = b; s.connect(voz); tocando = s; avisa();
     trilha.gain.cancelScheduledValues(ctx.currentTime); trilha.gain.setTargetAtTime(.1, ctx.currentTime, .12);
-    s.start(); return new Promise(ok => { s.onended = () => { if (tocando === s) { tocando = null; trilha.gain.setTargetAtTime(.34, ctx.currentTime, .5); } ok(b.duration); }; });
+    s.start(); return new Promise(ok => { s.onended = () => { const inteira = tocando === s; if (inteira) { tocando = null; avisa(); trilha.gain.setTargetAtTime(.34, ctx.currentTime, .5); } ok(inteira ? b.duration : 0); }; });
   } catch (e) { return 0; }
 }
-export function calar() { if (tocando) { try { tocando.stop(); } catch (e) {} tocando = null; } }
+export function calar() { pedido++; if (tocando) { const s = tocando; tocando = null; try { s.stop(); } catch (e) {} trilha.gain.setTargetAtTime(.34, ctx.currentTime, .3); avisa(); } }
 export function aquecer(l) { if (ctx && indice) l.forEach(k => { for (let i = 0; i < (indice[k] || 0); i++) carregar(k + i).catch(() => {}); }); }
 
 // ---- instrumentos ----
