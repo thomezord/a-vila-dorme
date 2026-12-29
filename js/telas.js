@@ -35,7 +35,7 @@ export function inicio(X) {
   <div class="ini-c"><img class="logo" src="img/cenas/logo-vila.webp" alt="A Vila Dorme"><p class="lema">Mas a assombração, não.</p>
   <div class="ini-b">${X.volta ? bt('voltarRoda', `Voltar para a roda ${esc(X.volta)}`, 'verde') : ''}${bt('ir', 'Abrir uma roda', '', 'data-v="criar"')}${bt('ir', 'Entrar com código', 'papel', 'data-v="entrar"')}
   <div class="dois">${bt('ir', 'Um celular só', 'papel', 'data-v="umso"')}${bt('ir', 'Treinar', 'papel', 'data-v="treino"')}</div></div>
-  <nav class="rodape">${[['almanaque', 'Almanaque', 'estrela'], ['como', 'Como jogar', 'galo'], ['historico', 'Histórico', 'viola'], ['ajustes', 'Ajustes', 'sol']].map(([v, t, i]) => `<button data-a="ir" data-v="${v}"><img src="${M(i)}" alt=""><span>${t}</span></button>`).join('')}</nav></div></main>`;
+  <nav class="rodape">${[['almanaque', 'Almanaque', 'estrela'], ['como', 'Como jogar', 'galo'], ['historico', 'Histórico', 'viola'], ['ajustes', 'Ajustes', 'sol']].map(([v, t, i]) => `<button data-a="ir" data-v="${v}"><img src="${M(i)}" alt=""><span>${t}</span></button>`).join('')}</nav></div><img class="estudio" src="img/thomezord-games.svg" alt="Um jogo Thomezord Games" width="138" height="36"></main>`;
 }
 const quemSou = X => `<div class="eu-ed"><div class="eu-l">${av(X.perfil, 'g')}<div><label for="nm">Seu nome na roda</label><input id="nm" maxlength="14" autocomplete="off" value="${esc(X.perfil.nome)}" placeholder="Como te chamam"></div></div>
   <div class="cores">${CORES.map(c => `<button class="c-${c} ${X.perfil.cor === c ? 'on' : ''}" data-a="cor" data-v="${c}" aria-label="Papel ${c}"></button>`).join('')}</div>
