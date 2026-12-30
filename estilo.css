@@ -66,7 +66,7 @@ label{font-weight:700;display:block;margin-bottom:6px}
 .logo{width:min(74vw,330px);margin:0 auto;height:auto;aspect-ratio:920/360}.lema{font:400 1.36em/1.1 var(--tit);margin:2px 0 10px;text-shadow:0 2px 0 var(--tinta),2px 0 0 var(--tinta),-2px 0 0 var(--tinta),0 -2px 0 var(--tinta),0 0 9px var(--tinta)}
 .ini-b .bt{margin:8px 0}.ini-b .dois{margin-top:10px}.ini-b .dois .bt{margin:0}
 .estudio{position:relative;display:block;width:128px;height:auto;margin:6px auto calc(9px + env(safe-area-inset-bottom))}
-.rodape{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;border-top:2px solid #f6e6c433}.rodape button{padding:7px 2px 4px;font:400 1em var(--tit);min-height:56px}.rodape img{width:27px;height:27px;margin:0 auto 2px;filter:invert(.92) sepia(.3)}
+.rodape{display:grid;grid-template-columns:auto auto auto auto auto;justify-content:space-between;margin-top:12px;border-top:2px solid #f6e6c433}.rodape button{padding:7px 2px 4px;font:400 clamp(.82em,4vw,1em) var(--tit);white-space:nowrap;min-height:56px}.rodape img{width:27px;height:27px;margin:0 auto 2px;filter:invert(.92) sepia(.3)}
 
 /* perfil */
 .eu-ed{margin-bottom:12px}.eu-l{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:end;margin-bottom:14px}
@@ -185,3 +185,5 @@ textarea::placeholder{color:#7a6a54}textarea:focus-visible{outline:3px solid var
 .nar{position:fixed;top:calc(64px + env(safe-area-inset-top));right:8px;z-index:55;display:flex;background:var(--tinta);color:var(--creme);border:3px solid var(--creme);box-shadow:0 3px 0 #0008;animation:entra .15s}
 .nar button{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 15px 0 11px;font:400 1.08em/1 var(--tit)}.nar button+button{border-left:2px solid #f6e6c455}.nar .ic{width:20px;height:20px}
 .voz-b.off{opacity:.6}.tv-c .voz-b{position:absolute;right:2vw;bottom:2vh;background:var(--tinta);color:var(--creme);z-index:3}
+
+.tipos{display:grid;grid-template-columns:1fr 1fr}.tipos button+button{border-left:0}.tipos button:nth-child(even){border-left:3px solid var(--tinta)}.tipos button:nth-child(n+3){border-top:3px solid var(--tinta)}

@@ -12,10 +12,11 @@ const q = new URLSearchParams(location.search), TESTE = q.get('rede') === 'canal
 const vals = L.vals, NOMES = ['Zefa', 'Tonho', 'Ciça', 'Biu', 'Nena', 'Chico', 'Rosa', 'Dão', 'Lia', 'Juca', 'Marlene', 'Neco', 'Socorro', 'Pedrinho', 'Graça'];
 const sufixo = q.get('eu') ? '_' + q.get('eu') : '';
 let eu = LS.ler('eu' + sufixo); if (!eu) { eu = 'p' + sorteia(9); LS.por('eu' + sufixo, eu); }
+const VERSAO = '2026-12-29';
 const nova = () => ({ sel: [], sel2: '', frasco: '', troca: false, viu: false, cad: '', segura: null, aberto: null });
 const X = window.__uivo = {
   tela: 'inicio', modo: '', code: '', g: null, eu, ui: nova(), rede: null, ocupado: false, erro: '', digitado: '', demora: false, nomes: LS.ler('nomes', ['', '', '', '', '', '']), tr: { n: 8, papel: '' },
-  perfil: LS.ler('perfil' + sufixo) || { nome: '', sim: um(SIMBOLOS), cor: um(CORES) },
+  tipo: 'sugestao', mandou: '', perfil: LS.ler('perfil' + sufixo) || { nome: '', sim: um(SIMBOLOS), cor: um(CORES) },
   conf: Object.assign({ som: true, musica: true, fala: 'completa', narra: 'auto', vibra: true, grande: matchMedia('(min-width:1px)').matches && false, calmo: matchMedia('(prefers-reduced-motion: reduce)').matches }, LS.ler('conf', {})),
   jaOpinou: () => !!X.g && LS.ler('opinou') === partida(), dono: () => !!X.g && (X.modo === 'umso' || X.g.meta.dono === X.eu), volta: '',
   relogio: () => X.g && X.g.meta.ate && X.g.meta.fase === 'dia' ? `<div class="reloj rl" data-ate="${X.g.meta.ate}"></div>` : '',
@@ -170,7 +171,7 @@ async function tenta(f) { X.ocupado = true; X.erro = ''; p2(); try { await f(); 
 function local(modo, ps, extra) { const r = memoria(), g = { meta: Object.assign({ fase: 'sala', seq: 1, rodada: 0, dono: ps[0].id, criado: Date.now(), t0: Date.now(), ate: 0 }), regras: Object.assign({}, L.REGRAS, extra), j: Object.fromEntries(ps.map((p, i) => [p.id, { nome: p.nome, sim: p.sim, cor: p.cor, ord: i, bot: !!p.bot }])) }; return { r, g }; }
 const muda = f => { const s = X.g.meta.seq; return X.rede.transacao(X.code, g => { if (!g || g.meta.seq !== s) return undefined; f(g); return g; }); };
 const A = {
-  ir(e, v) { guardaPerfil(); Som.fx('toque'); X.erro = ''; X.ui.menu = false; X.ui.papel = null; if (v === 'jogo') { X.tela = X.g ? 'jogo' : 'inicio'; } else { if (v === 'inicio' && X.g) desligar(); X.tela = v; if (v === 'entrar') X.code = ''; } p2(); },
+  ir(e, v) { guardaPerfil(); X.mandou = ''; Som.fx('toque'); X.erro = ''; X.ui.menu = false; X.ui.papel = null; if (v === 'jogo') { X.tela = X.g ? 'jogo' : 'inicio'; } else { if (v === 'inicio' && X.g) desligar(); X.tela = v; if (v === 'entrar') X.code = ''; } p2(); },
   som() { conf('som', !X.conf.som); }, cf(e, v) { conf(v, !X.conf[v]); }, fala(e, v) { if (v !== 'muda') LS.por('falaAntes', v); conf('fala', v); if (v === 'muda') Som.calar(); else if (e && X.tela === 'ajustes') Som.falar('debate', true); }, cala() { A.fala(null, X.conf.fala === 'muda' ? LS.ler('falaAntes') || 'completa' : 'muda'); aviso(X.conf.fala === 'muda' ? 'Narrador calado. Toque de novo no topo para ligar.' : 'Narrador ligado.'); }, pula() { Som.calar(); p2(); }, narra(e, v) { conf('narra', v); },
   sim(e, v) { guardaPerfil(); X.perfil.sim = v; Som.fx('marca'); guardaPerfil(); p2(); }, cor(e, v) { guardaPerfil(); X.perfil.cor = v; Som.fx('marca'); guardaPerfil(); p2(); },
   criar() { guardaPerfil(); if (!X.perfil.nome) { X.erro = 'Escreva seu nome primeiro.'; return p2(); }
@@ -203,8 +204,14 @@ const A = {
   mesaDorme() { avancar(true); }, mesaVoto() { avancar(true); }, mesaJuri(e, v) { muda(g => { g.juri = g.juri || {}; g.juri['t' + g.meta.jul] = Object.fromEntries(L.jurados(g).map(p => [p, v])); L.avancar(g, Math.random, agora()); }); },
   mesaVotou(e, v) { const s = X.ui.sel; muda(g => { const vs = L.votantes(g); g.voto = g.voto || {}; g.voto[L.R(g)] = Object.fromEntries(vs.map((p, i) => [p, v || s[s.length > 1 && i >= Math.ceil((vs.length + 1) / 2) ? 1 : 0]])); L.avancar(g, Math.random, agora()); }); },
   cenaMais() { if (X.ui.segura === 'seg') return; Som.calar(); maisCena(); }, fechaFesta() { X.ui.festaOn = false; p2(); }, nota(e, v) { X.ui.nota = v; Som.fx('marca'); p2(); },
+  tipo(e, v) { X.tipo = v; X.erro = ''; Som.fx('marca'); p2(); }, outroRecado() { X.mandou = ''; p2(); },
+  async mandarRecado() {
+    const texto = document.getElementById('caixinha').value.trim().slice(0, 400), id = sorteia(16); if (texto.length < 3) { X.erro = 'Escreva o recado antes de mandar.'; return p2(); }
+    LS.por('fila', LS.ler('fila', []).concat({ id, v: { nota: X.tipo, texto, origem: 'caixinha', quando: Date.now(), versao: VERSAO }, t: 0 }).slice(-20)); X.erro = ''; X.mandou = 'indo'; Som.fx('carimbo'); p2();
+    const espera = () => LS.ler('fila', []).some(x => x.id === id); await Promise.race([correio(), new Promise(ok => setTimeout(ok, 9000))]); if (espera() && !levando) await correio(); X.mandou = espera() ? 'guardado' : 'foi'; p2();
+  },
   opinar() {
-    const g = X.g, t = document.getElementById('opiniao'), f = LS.ler('fila', []), v = { nota: X.ui.nota, texto: (t ? t.value : '').trim().slice(0, 400), n: L.pids(g).length, robos: L.pids(g).filter(p => g.j[p].bot).length, modo: X.modo, regra: L.regras(g).modo, rodada: g.meta.rodada, fim: g.fim.time, dono: X.dono(), quando: Date.now(), versao: 'piloto-1' };
+    const g = X.g, t = document.getElementById('opiniao'), f = LS.ler('fila', []), v = { nota: X.ui.nota, texto: (t ? t.value : '').trim().slice(0, 400), n: L.pids(g).length, robos: L.pids(g).filter(p => g.j[p].bot).length, modo: X.modo, regra: L.regras(g).modo, rodada: g.meta.rodada, fim: g.fim.time, dono: X.dono(), quando: Date.now(), versao: VERSAO };
     f.push({ id: sorteia(16), v, t: 0 }); LS.por('fila', f.slice(-20)); LS.por('opinou', partida()); X.ui.opinou = true; Som.fx('carimbo'); p2(); correio();
   },
   verFesta() { fx('vitoria'); festa(); },
