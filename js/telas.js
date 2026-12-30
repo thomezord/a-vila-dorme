@@ -16,7 +16,7 @@ export const I = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fi
 
 /** Capa de folheto de cordel de um papel. */
 export function folheto(r, c = '', pe = '') {
-  const P = PAPEIS[r]; return `<div class="folheto t-${P.time} ${c}"><div class="fo-serie">Folheto nº ${ORDEM.indexOf(r) + 1}</div><div class="fo-tit ${P.nome.length > 13 ? 'longo' : ''}">${P.nome}</div><img class="fo-arte" src="img/papeis/${r}.webp" alt="Xilogravura: ${P.nome}" draggable="false"><div class="fo-pe">${pe || TIMES[P.time].nome}</div></div>`;
+  const P = PAPEIS[r]; return `<div class="folheto t-${P.time} ${c}"><div class="fo-tit ${P.nome.length > 13 ? 'longo' : ''}">${P.nome}</div><img class="fo-arte" src="img/papeis/${r}.webp" alt="Xilogravura: ${P.nome}" draggable="false"><div class="fo-pe">${pe || TIMES[P.time].nome}</div></div>`;
 }
 const verso = (t, s) => `<div class="folheto verso"><img class="fo-logo" src="img/cenas/logo-vila.webp" alt="A Vila Dorme"><div class="fo-tit">${t}</div><div class="fo-pe">${s}</div></div>`;
 const botaoVoz = X => X.narra && X.narra() && X.conf.som ? `<button class="ib voz-b ${X.conf.fala === 'muda' ? 'off' : ''}" data-a="cala" aria-pressed="${X.conf.fala === 'muda'}" aria-label="${X.conf.fala === 'muda' ? 'Ligar o narrador' : 'Calar o narrador'}">${I(X.conf.fala === 'muda' ? 'vozmuda' : 'voz')}</button>` : '';

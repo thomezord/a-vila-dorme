@@ -51,10 +51,10 @@ label{font-weight:700;display:block;margin-bottom:6px}
 /* folheto de cordel */
 .folheto{background:var(--papel);color:var(--tinta);width:min(76vw,310px);padding:13px 14px 11px;text-align:center;display:flex;flex-direction:column}
 .folheto>*{position:relative;z-index:1}
-.fo-serie{font:700 .72em var(--cp)}.fo-tit{font:900 2.35em/.94 var(--tit);margin:2px 0 8px}.fo-tit.longo{font-size:1.86em;line-height:1.1}
+.fo-tit{font:900 2.35em/.94 var(--tit);margin:2px 0 8px}.fo-tit.longo{font-size:1.86em;line-height:1.1}
 .fo-arte{width:100%;aspect-ratio:600/640;border:4px solid var(--tinta)}.fo-pe{font:400 1.12em/1 var(--tit);margin-top:9px}
 .folheto.verso{--papel:var(--roxo);color:var(--creme);aspect-ratio:.72;justify-content:center;align-items:center;gap:14px}.fo-logo{width:80%}
-.folheto.pq{width:100%;padding:8px 8px 7px}.folheto.pq .fo-serie,.folheto.pq .fo-pe{display:none}.folheto.pq .fo-tit{font-size:1.1em;margin:2px 0 6px;min-height:1.9em;display:grid;place-items:center;line-height:.95}.folheto.pq .fo-tit.longo{font-size:1.02em}.folheto.pq .fo-arte{border-width:3px}
+.folheto.pq{width:100%;padding:8px 8px 7px}.folheto.pq .fo-pe{display:none}.folheto.pq .fo-tit{font-size:1.1em;margin:2px 0 6px;min-height:1.9em;display:grid;place-items:center;line-height:.95}.folheto.pq .fo-tit.longo{font-size:1.02em}.folheto.pq .fo-arte{border-width:3px}
 .estante{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 14px;margin:12px 0 26px}.fb{display:block;transition:transform .15s}.fb:hover{transform:rotate(-1.4deg) scale(1.03)}
 
 /* início */
