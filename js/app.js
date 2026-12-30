@@ -32,7 +32,7 @@ const falar = k => (narrando() ? Som.falar(k) : Promise.resolve(0)), fx = k => n
 function tela() {
   const g = X.g; if (X.tela !== 'jogo') return (T[X.tela === 'tv' ? 'tvCodigo' : X.tela] || T.inicio)(X);
   if (!g) return `<main class="pg cen espera-g"><img class="logo" src="img/cenas/logo-vila.webp" alt="A Vila Dorme"><p class="gr">Chegando na vila…</p></main>`;
-  if (X.modo === 'tv') return T.tv(X);
+  if (X.modo === 'tv' && g.meta.fase !== 'fora') return T.tv(X);
   const f = g.meta.fase;
   if (f === 'sala') return X.modo === 'umso' || (g.j[X.eu] && g.j[X.eu].nome) ? T.sala(X) : T.entrar(X);
   if (X.modo === 'umso') {
@@ -67,14 +67,14 @@ async function qr() {
 let solta = null, presente = null, seq = -1, ultVisto = null, primeiro = true;
 function ligar(rede, code, modo) {
   desligar(); X.rede = rede; X.code = code; X.modo = modo; X.tela = 'jogo'; X.g = null; X.ui = nova(); seq = -1; ultVisto = null; primeiro = true;
-  solta = rede.assinar(code, chegou); acordado(); p2();
+  solta = rede.assinar(code, chegou, modo === 'tv' ? 'tv' : X.eu); acordado(); p2();
 }
 function desligar() { if (solta) solta(); if (presente) presente(); solta = presente = null; X.rede = null; X.g = null; X.modo = ''; clearTimeout(tCena); Som.ambiente(''); Som.calar(); }
 function chegou(g) {
   if (!g || !g.meta) { if (X.g || !primeiro) { desligar(); X.code = ''; X.tela = 'inicio'; X.volta = ''; aviso('Essa roda já fechou.'); } else { X.erro = 'Não achei essa roda.'; X.tela = 'entrar'; X.code = ''; desligar(); X.tela = 'entrar'; } return p2(); }
   g.j = g.j || {}; X.g = g; const m = g.meta;
   if (X.modo === 'mesa' && !presente && g.j[X.eu]) presente = X.rede.presenca(X.code, `j/${X.eu}/on`);
-  if (X.modo === 'tv' && !presente) presente = X.rede.presenca(X.code, 'meta/tv');
+  if (X.modo === 'tv' && !presente && m.fase !== 'fora') presente = X.rede.presenca(X.code, 'meta/tv');
   if (m.seq !== seq) {
     const abriu = primeiro; seq = m.seq; Som.calar(); const segura = X.ui.segura; X.ui = Object.assign(nova(), { menu: false, novas: X.ui.novas, segura: null }); X.demora = false; proximo.clear(); falouTempo = false;
     if (m.fase === 'sala') { X.ui.novas = null; }
@@ -178,7 +178,7 @@ const A = {
     tenta(async () => { const r = await redeMesa(); X.rede = r; let c; for (let i = 0; i < 6; i++) { c = sorteia(4, 'ABCDEFGHJKMNPQRSTUVWXYZ'); if (!(await r.existe(c))) break; } await r.criar(c, { meta: { fase: 'sala', seq: 1, rodada: 0, dono: eu, criado: r.agora(), t0: r.agora(), ate: 0 }, regras: Object.assign({}, L.REGRAS, { estreia: !LS.ler('mesa') }), j: { [eu]: ficha() } }); lembra(c); history.replaceState(null, '', '#r=' + c); ligar(r, c, 'mesa'); }); },
   entrar() { guardaPerfil(); const i = document.getElementById('cd'), c = (X.code || (i && i.value) || '').trim().toUpperCase(); X.digitado = c; if (c.length !== 4) { X.erro = 'O código tem 4 letras.'; return p2(); } if (!X.perfil.nome) { X.erro = 'Escreva seu nome primeiro.'; return p2(); }
     if (X.g && X.rede && X.tela === 'jogo') { if (L.pids(X.g).length >= 16) { X.erro = 'A roda está cheia.'; return p2(); } return minha({ ['j/' + eu]: ficha() }); }
-    tenta(async () => { const r = await redeMesa(); if (!(await r.existe(c))) throw new Error('nada'); X.rede = r; lembra(c); history.replaceState(null, '', '#r=' + c); ligar(r, c, 'mesa'); const s = r.assinar(c, g => { if (!g) return; queueMicrotask(() => s && s()); if (g.meta.fase === 'sala' && !(g.j && g.j[eu]) && L.pids(g).length < 16) r.mudar(c, { ['j/' + eu]: ficha() }); }); }); },
+    tenta(async () => { const r = await redeMesa(); if (!(await r.existe(c))) throw new Error('nada'); X.rede = r; lembra(c); history.replaceState(null, '', '#r=' + c); ligar(r, c, 'mesa'); const s = r.assinar(c, g => { if (!g) return; queueMicrotask(() => s && s()); if (g.meta.fase === 'sala' && !(g.j && g.j[eu]) && L.pids(g).length < 16) r.mudar(c, { ['j/' + eu]: ficha() }); }, eu); }); },
   voltarRoda() { const c = X.volta; tenta(async () => { const r = await redeMesa(); if (!(await r.existe(c))) { X.volta = ''; throw new Error('nada'); } history.replaceState(null, '', '#r=' + c); ligar(r, c, 'mesa'); }); },
   tv() { const c = document.getElementById('cd').value.trim().toUpperCase(); X.digitado = c; if (c.length !== 4) { X.erro = 'O código tem 4 letras.'; return p2(); } tenta(async () => { const r = await redeMesa(); if (!(await r.existe(c))) throw new Error('nada'); history.replaceState(null, '', '#tv=' + c); ligar(r, c, 'tv'); }); },
   maisNome() { nomes(); X.nomes.push(''); p2(); }, tiraNome(e, v) { nomes(); X.nomes.splice(+v, 1); p2(); },

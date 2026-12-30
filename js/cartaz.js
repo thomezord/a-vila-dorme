@@ -19,7 +19,9 @@ export async function cartaz(g, titulo, dest) {
     if (duas) { x.font = '900 42px "Londrina Solid"'; x.fillText(nm, cx, y + 6, 420); x.font = '500 28px "Zilla Slab"'; x.fillText(rl, cx, y + 37, 420); }
     else { x.font = '900 36px "Londrina Solid"'; x.fillText(nm, cx, y, 214); const w = Math.min(214, x.measureText(nm).width); x.font = '500 26px "Zilla Slab"'; x.fillText(PAPEIS[papel(g, p)].nome, cx + w + 12, y - 1, 410 - w); }
   });
-  x.textAlign = 'center'; if (dest) { x.font = '700 30px "Zilla Slab"'; x.fillText(dest, W / 2, H - 118, W - 160); }
-  x.font = '400 34px "Londrina Solid"'; x.fillText('A VILA DORME · a assombração, não', W / 2, H - 72);
+  x.textAlign = 'center'; if (dest) { x.font = '700 30px "Zilla Slab"'; x.fillText(dest, W / 2, H - 146, W - 160); }
+  // faixa com o endereço: é por ela que quem recebe o folheto chega ao jogo
+  x.fillStyle = '#180e12'; x.fillRect(50, H - 124, W - 100, 74); x.textAlign = 'left'; x.fillStyle = '#f6e6c4'; x.font = '900 46px "Londrina Solid"'; x.fillText('A VILA DORME', 80, H - 71);
+  x.textAlign = 'right'; x.fillStyle = '#ffd23f'; x.font = '900 50px "Londrina Solid"'; x.fillText('aviladorme.com.br', W - 80, H - 71); const w = x.measureText('aviladorme.com.br').width; x.fillStyle = '#f6e6c4'; x.font = '400 34px "Londrina Solid"'; x.fillText('jogue grátis:', W - 80 - w - 16, H - 72);
   return new Promise(ok => c.toBlob(ok, 'image/png'));
 }
