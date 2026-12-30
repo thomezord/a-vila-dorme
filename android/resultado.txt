@@ -1,0 +1,33 @@
+ok    início abre sem internet
+versão de dentro do app: 0000000000000000
+margens e navegador: 0 0 412x842 Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36
+ok    treino começa sem internet
+ok    voz do narrador dentro do app
+ok    treino anda até a noite
+ok    tela fica acesa na partida
+ok    voltar do Android abre o menu da partida
+ok    voltar de novo fecha o menu
+ok    sair da partida
+ok    app saiu da versão 0000000000000000 e ficou igual ao site (91a35f3095fa882d)
+ok    início depois de atualizar
+ok    estilo novo em uso
+ok    continua atualizado depois de fechar e abrir
+ok    app abre uma roda
+ok    site abre o convite da roda
+ok    quem entrou pelo site aparece no app
+ok    quem está no app aparece no site
+fases vistas: folheto, noite, dia, berlinda, juri, fim | telas iguais em 103 de 103 olhadas
+ok    partida até o fim com app e site juntos
+ok    mesmo resultado nos dois
+ok    folheto abre a folha de compartilhar
+ok    site abre outra roda
+br.com.aviladorme.teste:
+    ID: b5133b5b-67f0-4732-a6b6-8b6949e8313a
+    Signatures: [CE:72:E6:A0:15:6D:A1:D4:5A:3F:A9:F9:44:D7:41:F9:ED:7A:5F:C6:2A:B7:D6:0B:85:6D:14:09:F5:5A:4F:34]
+    Domain verification state:
+      aviladorme.com.br: verified
+ok    convite abre o app, não o navegador
+ok    convite leva para a roda certa
+ok    entrou na roda aberta pelo site
+ok    voltar no início sai do app
+0 falhas
