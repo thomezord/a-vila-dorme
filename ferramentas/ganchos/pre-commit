@@ -1,0 +1,3 @@
+#!/bin/sh
+# Todo commit leva a versão carimbada, para o site e o app mudarem juntos.
+python3 ferramentas/versao.py && git add versao.json sw.js

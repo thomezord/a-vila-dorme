@@ -1,0 +1,11 @@
+{
+  "appId": "br.com.aviladorme",
+  "appName": "A Vila Dorme",
+  "webDir": "www",
+  "backgroundColor": "#180e12",
+  "zoomEnabled": false,
+  "plugins": {
+    "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover", "style": "DARK" },
+    "SplashScreen": { "launchAutoHide": true, "launchShowDuration": 3000, "launchFadeOutDuration": 200, "backgroundColor": "#180e12", "showSpinner": false, "androidScaleType": "CENTER_CROP" }
+  }
+}

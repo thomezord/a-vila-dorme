@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="title_activity_main">A Vila Dorme</string>
+    <string name="package_name">br.com.aviladorme</string>
+    <string name="custom_url_scheme">br.com.aviladorme</string>
+</resources>

@@ -1,0 +1,80 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+android {
+    namespace = "br.com.aviladorme"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "br.com.aviladorme"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode((System.getenv("NUMERO_DA_VERSAO") ?: "1").toInteger())
+        versionName "1.0.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // Assinatura da loja: só existe quando as quatro variáveis abaixo estão definidas. A chave nunca entra no repositório.
+    signingConfigs {
+        // Chave só de teste, igual em toda compilação, para atualizar o app sem desinstalar. Não serve para a loja.
+        debug {
+            storeFile = file("teste.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+        loja {
+            def arquivo = System.getenv("CHAVE_ARQUIVO")
+            if (arquivo) {
+                storeFile = file(arquivo)
+                storePassword = System.getenv("CHAVE_SENHA")
+                keyAlias = System.getenv("CHAVE_NOME")
+                keyPassword = System.getenv("CHAVE_SENHA_NOME")
+            }
+        }
+    }
+    buildFeatures { buildConfig = true; resValues = true }
+    buildTypes {
+        // App de teste: nome e identidade próprios, para conviver com o da loja no mesmo celular
+        debug {
+            applicationIdSuffix ".teste"
+            resValue "string", "app_name", "A Vila Dorme (teste)"
+        }
+        release {
+            resValue "string", "app_name", "A Vila Dorme"
+            if (System.getenv("CHAVE_ARQUIVO")) { signingConfig = signingConfigs.loja }
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

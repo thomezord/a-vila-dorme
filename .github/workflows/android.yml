@@ -1,0 +1,61 @@
+# Compila o app Android com o mesmo jogo do site, joga nele e guarda o instalador de teste e as fotos no ramo "capturas".
+name: Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'banco/**']
+permissions:
+  contents: write
+concurrency: { group: android, cancel-in-progress: true }
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Site e app com a mesma versão
+        run: python3 ../ferramentas/versao.py --confere
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run sync android
+      - name: Compilar
+        run: |
+          mkdir -p fotos/android; cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug 2>&1 | tee /tmp/gradle.log | tail -80 || (tail -120 /tmp/gradle.log > ../fotos/android/gradle.txt; exit 1)
+          cp app/build/outputs/apk/debug/app-debug.apk ../fotos/android/a-vila-dorme-teste.apk
+        shell: bash
+        env: { NUMERO_DA_VERSAO: '${{ github.run_number }}' }
+      - name: Fazer uma cópia com o jogo antigo, para provar que o app se atualiza sozinho
+        run: |
+          node -e "const f=require('fs'),d='android/app/src/main/assets/public/';const v=JSON.parse(f.readFileSync(d+'versao.json'));v.v='0000000000000000';v.n=1;f.writeFileSync(d+'versao.json',JSON.stringify(v));f.appendFileSync(d+'estilo.css','\n:root{--versao-velha:1}')"
+          cd android && ./gradlew --no-daemon assembleDebug 2>&1 | tail -5 && cp app/build/outputs/apk/debug/app-debug.apk /tmp/antigo.apk
+        shell: bash
+        env: { NUMERO_DA_VERSAO: '${{ github.run_number }}' }
+      - name: Esperar o site publicar esta versão
+        run: |
+          V=$(node -p "JSON.parse(require('fs').readFileSync('../versao.json')).v")
+          for i in $(seq 60); do curl -fsS "https://aviladorme.com.br/versao.json?t=$RANDOM$i" | grep -q "\"$V\"" && echo "no ar: $V" && exit 0; sleep 10; done; echo "o site não publicou $V"; exit 1
+        shell: bash
+      - name: Jogar no Android virtual
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
+          IMG="system-images;android-35;google_apis;x86_64"
+          (yes 2>/dev/null || true) | sdkmanager --install emulator platform-tools "$IMG" > /tmp/sdk.log 2>&1 || (tail -20 /tmp/sdk.log; exit 1)
+          echo no | avdmanager create avd -n teste -k "$IMG" -d pixel_6 --force
+          (emulator -avd teste -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -dns-server 8.8.8.8 > /tmp/emu.log 2>&1 &)
+          sleep 20; pgrep -f 'avd teste' > /dev/null || (cat /tmp/emu.log; exit 1)
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || (tail -40 /tmp/emu.log; exit 1)
+          sleep 75 # o celular virtual ainda está se arrumando logo depois de ligar
+          adb install -r /tmp/antigo.apk
+          node testes/android.mjs fotos/android
+        shell: bash
+      - name: Guardar no ramo capturas
+        if: always()
+        run: ../ferramentas/guarda-fotos.sh android fotos/android
