@@ -22,8 +22,7 @@ let fb;
 export function firebaseRede() {
   return fb = fb || (async () => {
     if (!window.firebase) await script('lib/firebase-app-compat.js');
-    if (!window.firebase.database) await script('lib/firebase-database-compat.js');
-    if (!window.firebase.auth) await script('lib/firebase-auth-compat.js');
+    await Promise.all([!window.firebase.database && script('lib/firebase-database-compat.js'), !window.firebase.auth && script('lib/firebase-auth-compat.js')]);
     if (!firebase.apps.length) { firebase.initializeApp(CFG); if (EMU) { firebase.auth().useEmulator('http://localhost:9099'); firebase.database().useEmulator('localhost', 9000); } }
     const db = firebase.database(), au = firebase.auth(); let dif = 0;
     db.ref('.info/serverTimeOffset').on('value', s => { dif = s.val() || 0; });
