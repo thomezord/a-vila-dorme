@@ -232,7 +232,11 @@ const segura = (e, on) => { const s = on ? e.target.closest('[data-segura]')?.da
 document.addEventListener('pointerdown', e => segura(e, true)); ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => segura(e, false))); addEventListener('blur', () => { if (X.ui.segura) { X.ui.segura = null; p2(); } });
 document.addEventListener('keydown', e => { if (e.repeat) return; if ((e.key === ' ' || e.key === 'Enter') && e.target.closest?.('[data-segura]')) { e.preventDefault(); segura(e, true); } if (e.key === 'Escape') A.fecha(); if (e.key === 'Enter' && e.target.id === 'cd') { if (X.tela === 'tv') A.tv(); else A.entrar(); } });
 document.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') segura(e, false); });
-document.addEventListener('contextmenu', e => { if (e.target.closest('[data-segura],img')) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); });
+// O iPhone ignora o aviso acima: lá, só cancelar o começo do toque impede a seleção de texto, a lupa e o menu de salvar imagem.
+document.addEventListener('touchstart', e => { if (e.cancelable && e.target.closest?.('[data-segura]')) e.preventDefault(); }, { passive: false });
+document.addEventListener('selectstart', e => { const t = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!t || !t.closest('input,textarea')) e.preventDefault(); });
+document.addEventListener('dragstart', e => e.preventDefault());
 let trava; async function acordado() { if (N.NO_APP) return N.acorda(true); try { if (navigator.wakeLock && !document.hidden) trava = await navigator.wakeLock.request('screen'); } catch (e) {} } document.addEventListener('visibilitychange', () => { if (!document.hidden && X.g) acordado(); });
 
 /** Opiniões ficam numa fila no aparelho até o servidor aceitar; sem internet, vão na próxima abertura. */

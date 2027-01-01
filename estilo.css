@@ -9,6 +9,9 @@ html{-webkit-text-size-adjust:100%;background:var(--noite)}
 body{margin:0;background:var(--noite);color:var(--creme);font:500 17px/1.42 var(--cp);-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
 body.grande{font-size:20px}
 img{display:block;max-width:100%;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+/* Segurar o dedo é comando do jogo: nada de selecionar texto nem de oferecer salvar imagem (o iPhone só obedece com touch-callout) */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+[data-segura] *{pointer-events:none}
 h1,h2,h3{font-family:var(--tit);font-weight:900;line-height:1;margin:0;letter-spacing:.005em;text-wrap:balance}
 h1{font-size:2.3em}h2{font-size:1.55em}h3{font-size:1.18em;font-weight:400;margin:14px 0 6px}
 p{margin:0 0 10px}small{font-size:.84em}
