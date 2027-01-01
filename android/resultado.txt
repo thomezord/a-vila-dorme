@@ -8,7 +8,7 @@ ok    tela fica acesa na partida
 ok    voltar do Android abre o menu da partida
 ok    voltar de novo fecha o menu
 ok    sair da partida
-ok    app saiu da versão 0000000000000000 e ficou igual ao site (91a35f3095fa882d)
+ok    app saiu da versão 0000000000000000 e ficou igual ao site (01f60f59b5b41335)
 ok    início depois de atualizar
 ok    estilo novo em uso
 ok    continua atualizado depois de fechar e abrir
@@ -16,13 +16,13 @@ ok    app abre uma roda
 ok    site abre o convite da roda
 ok    quem entrou pelo site aparece no app
 ok    quem está no app aparece no site
-fases vistas: folheto, noite, dia, berlinda, juri, fim | telas iguais em 103 de 103 olhadas
+fases vistas: folheto, noite, dia, berlinda, juri, fim | telas iguais em 147 de 147 olhadas
 ok    partida até o fim com app e site juntos
 ok    mesmo resultado nos dois
 ok    folheto abre a folha de compartilhar
 ok    site abre outra roda
 br.com.aviladorme.teste:
-    ID: b5133b5b-67f0-4732-a6b6-8b6949e8313a
+    ID: 8993cdcc-59fc-4097-b750-06994d024407
     Signatures: [CE:72:E6:A0:15:6D:A1:D4:5A:3F:A9:F9:44:D7:41:F9:ED:7A:5F:C6:2A:B7:D6:0B:85:6D:14:09:F5:5A:4F:34]
     Domain verification state:
       aviladorme.com.br: verified
