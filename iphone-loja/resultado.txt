@@ -1,0 +1,14 @@
+Xcode 26.6
+Build version 17F113
+assinado: não (faltam as chaves da Apple)
+montou o pacote
+CFBundleIdentifier: br.com.aviladorme
+CFBundleShortVersionString: 1.0.0
+CFBundleVersion: 1
+MinimumOSVersion: 16.0
+DTSDKName: iphoneos26.5
+ITSAppUsesNonExemptEncryption: false
+ok    manifesto de privacidade
+ok    jogo no pacote: {"n":1798863604,"v":"47347ec9d6334350","app":1,"arquivos":[[
+ok    sem robô de teste
+tamanho: 9.6M
