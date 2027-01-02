@@ -13,5 +13,21 @@ ok    início depois de atualizar
 ok    estilo novo em uso
 ok    continua atualizado depois de fechar e abrir
 ok    app abre uma roda
-FALHA erro: fetch failed
-1 falhas
+ok    site abre o convite da roda
+ok    quem entrou pelo site aparece no app
+ok    quem está no app aparece no site
+fases vistas: folheto, noite, dia, berlinda, juri, fim | telas iguais em 139 de 139 olhadas
+ok    partida até o fim com app e site juntos
+ok    mesmo resultado nos dois
+ok    folheto abre a folha de compartilhar
+ok    site abre outra roda
+br.com.aviladorme.teste:
+    ID: 05bc4a2b-0744-4590-884d-2e5109299290
+    Signatures: [CE:72:E6:A0:15:6D:A1:D4:5A:3F:A9:F9:44:D7:41:F9:ED:7A:5F:C6:2A:B7:D6:0B:85:6D:14:09:F5:5A:4F:34]
+    Domain verification state:
+      aviladorme.com.br: verified
+ok    convite abre o app, não o navegador
+ok    convite leva para a roda certa
+ok    entrou na roda aberta pelo site
+ok    voltar no início sai do app
+0 falhas
