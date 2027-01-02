@@ -35,7 +35,7 @@ export function jogada(g, p, rnd = Math.random, cansou = false) {
   }
   if (m.fase === 'dia') {
     if (mudo(g, p)) return g.dormir && g.dormir[r] && g.dormir[r][p] ? null : [`dormir/${r}/${p}`, true];
-    if (regras(g).modo === 'rapidinha' || regras(g).voto === 'direto') { if (!(g.ac && g.ac[r] && g.ac[r][p])) return [`ac/${r}/${p}`, suspeita(g, p, rnd)]; return g.dormir && g.dormir[r] && g.dormir[r][p] ? null : [`dormir/${r}/${p}`, true]; }
+    if (regras(g).voto === 'direto') { if (!(g.ac && g.ac[r] && g.ac[r][p])) return [`ac/${r}/${p}`, suspeita(g, p, rnd)]; return g.dormir && g.dormir[r] && g.dormir[r][p] ? null : [`dormir/${r}/${p}`, true]; }
     if (cansou) return g.dormir && g.dormir[r] && g.dormir[r][p] ? null : [`dormir/${r}/${p}`, true];
     const at = g.ac && g.ac[r] && g.ac[r][p]; if (at && rnd() < .55) return null;
     return [`ac/${r}/${p}`, suspeita(g, p, rnd)];

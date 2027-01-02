@@ -113,7 +113,7 @@ function passo() {
   const c = X.ui.cena, s = c.passos[c.i], u = c.u; clearTimeout(tCena); let k = '', min = 3400;
   if (s.t === 'amanhece') { fx('galo'); k = s.n > 1 ? 'sumiram' : s.n ? 'sumiu' : 'paz'; min = 3000; }
   if (s.t === 'saiu') { setTimeout(() => fx('carimbo'), 420); vibra(60); if (s.p === X.eu) vibra([90, 60, 90, 60, 260]); }
-  if (s.t === 'arrepio') { fx('arrepio'); k = 'arrepio'; min = 4200; } if (s.t === 'mudo') { fx('chute'); k = s.c === 'chute' ? 'chute' : 'susto'; }
+  if (s.t === 'arrepio') { fx('arrepio'); k = 'arrepio'; min = 4200; } if (s.t === 'mudo') { fx('chute'); k = 'chute'; }
   if (s.t === 'segredo') { min = 9000; vibra([30, 50, 30]); }
   if (s.t === 'juri') { setTimeout(() => fx('carimbo'), 420); k = u.saiu ? (u.saci ? '' : 'expulso') : 'fica'; min = 5200; } if (s.t === 'voto') { setTimeout(() => fx('carimbo'), 420); k = u.saiu ? (u.saci ? '' : 'expulso') : 'vazio'; min = 5600; }
   if (s.t === 'saci') { fx('vitoria'); k = X.g.fim && X.g.fim.time === 'saci' ? '' : 'fim_saci'; min = 4200; } if (s.t === 'vazio') k = 'vazio'; if (s.t === 'tiro') { fx('carimbo'); }
@@ -190,7 +190,7 @@ const A = {
     const { r, g } = local('treino', ps, { debate: 0 }); if (X.tr.sur && (!pp || pp === 'morador' || L.possiveis(n).includes(pp))) g.elenco = { surpresa: 1 }; else if (pp && pp !== 'morador') { const c = L.sugestao(n); if (!c[pp]) { c[pp] = 1; g.elenco = c; } } L.comecar(g, Math.random, Date.now(), pp ? { eu: pp } : null); r.criar('T', g); X.eu = 'eu'; ligar(r, 'T', 'treino'); primeiro = false; },
   // sala
   zap() { window.open('https://wa.me/?text=' + encodeURIComponent('Bora jogar A Vila Dorme? A assombração já acordou. Entra aqui: ' + link()), '_blank'); }, copiar() { (navigator.clipboard ? navigator.clipboard.writeText(link()) : Promise.reject()).then(() => aviso('Link copiado'), () => aviso(link())); },
-  abre(e, v) { X.ui[v] = !X.ui[v]; p2(); }, modo(e, v) { minha({ 'regras/modo': v, elenco: L.surpresa(X.g) ? { surpresa: 1 } : null }); }, sorte(e, v) { X.ui.elenco = false; minha({ elenco: v ? { surpresa: 1 } : null }); }, rg(e, v) { const [k, x] = v.split(':'); minha({ ['regras/' + k]: k === 'debate' ? +x : x }); }, rgb(e, v) { minha({ ['regras/' + v]: !L.regras(X.g)[v] }); },
+  abre(e, v) { X.ui[v] = !X.ui[v]; p2(); }, sorte(e, v) { X.ui.elenco = false; minha({ elenco: v ? { surpresa: 1 } : null }); }, rg(e, v) { const [k, x] = v.split(':'); minha({ ['regras/' + k]: k === 'debate' ? +x : x }); }, rgb(e, v) { minha({ ['regras/' + v]: !L.regras(X.g)[v] }); },
   el(e, v) { const c = Object.assign({}, L.elenco(X.g)); c[v] = Math.max(0, Math.min(v === 'lobo' ? 4 : 1, (c[v] || 0) + +e.dataset.d)); if (!c[v]) delete c[v]; Som.fx('marca'); minha({ elenco: c }); }, elAuto() { minha({ elenco: null }); },
   robo() { const g = X.g, us = L.pids(g).map(p => g.j[p].nome), n = NOMES.find(x => !us.includes(x)) || 'Robô'; const i = L.pids(g).length; minha({ ['j/b' + sorteia(6)]: { nome: n, sim: SIMBOLOS.find(s => !L.pids(g).some(p => g.j[p].sim === s)) || 'pote', cor: CORES[(i * 5 + 1) % 6], ord: agora(), bot: true } }); },
   tirar(e) { minha({ ['j/' + e.dataset.p]: null }); }, comecar() { muda(g => L.comecar(g, Math.random, agora())); }, denovo() { if (X.modo === 'treino') { const t = X.tr; desligar(); X.tr = t; return A.treinar(); } muda(g => L.voltarSala(g, agora())); },
@@ -213,7 +213,7 @@ const A = {
     const espera = () => LS.ler('fila', []).some(x => x.id === id); await Promise.race([correio(), new Promise(ok => setTimeout(ok, 9000))]); if (espera() && !levando) await correio(); X.mandou = espera() ? 'guardado' : 'foi'; p2();
   },
   opinar() {
-    const g = X.g, t = document.getElementById('opiniao'), f = LS.ler('fila', []), v = { nota: X.ui.nota, texto: (t ? t.value : '').trim().slice(0, 400), n: L.pids(g).length, robos: L.pids(g).filter(p => g.j[p].bot).length, modo: X.modo, regra: L.regras(g).modo, rodada: g.meta.rodada, fim: g.fim.time, dono: X.dono(), quando: Date.now(), versao: VERSAO };
+    const g = X.g, t = document.getElementById('opiniao'), f = LS.ler('fila', []), v = { nota: X.ui.nota, texto: (t ? t.value : '').trim().slice(0, 400), n: L.pids(g).length, robos: L.pids(g).filter(p => g.j[p].bot).length, modo: X.modo, regra: L.regras(g).voto + (L.surpresa(g) ? ' surpresa' : ''), rodada: g.meta.rodada, fim: g.fim.time, dono: X.dono(), quando: Date.now(), versao: VERSAO };
     f.push({ id: sorteia(16), v, t: 0 }); LS.por('fila', f.slice(-20)); LS.por('opinou', partida()); X.ui.opinou = true; Som.fx('carimbo'); p2(); correio();
   },
   verFesta() { fx('vitoria'); festa(); },
