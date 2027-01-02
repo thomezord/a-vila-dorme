@@ -3,7 +3,7 @@ Build version 17F113
 compilou
 ('com.apple.CoreSimulator.SimRuntime.iOS-26-5', 'iPhone Air', '6021438A-F2FE-4FAB-8823-F0743BA54C91')
 margens e navegador: 420x912 Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148
-FALHA abertura da Thomezord toca (muda: false)
+ok    abertura da Thomezord toca (muda: false)
 ok    abertura termina sozinha
 ok    início
 ok    voz do narrador abre
@@ -15,7 +15,7 @@ ok    peça App
 ok    treino começa
 ok    treino chega à noite
 ok    sair da partida
-ok    roda de verdade criada em 5.5s
+ok    roda de verdade criada em 1.6s
 ok    partida inteira pela internet: folheto, noite, dia, berlinda, juri, fim
 FIM
 --- atualização automática
