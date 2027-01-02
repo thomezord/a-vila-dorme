@@ -38,11 +38,30 @@ export function sugestao(n, modo = 'classico', estreia = false) {
   const k = Math.min(16, Math.max(4, n)), l = modo === 'rapidinha' ? RAP(k) : BASE[k];
   return conta(estreia ? l.filter(r => r !== 'saci') : l);
 }
+/** Elenco surpresa: a roda só fica sabendo que houve sorteio. Guardado como { surpresa: 1 } no lugar do elenco. */
+export const surpresa = g => !!(g.elenco && g.elenco.surpresa);
+/** Quantas assombrações podem cair no sorteio, do mínimo ao máximo. A vila vê esta faixa, nunca o número. */
+export const faixaRuins = n => (n <= 5 ? [1, 1] : n <= 7 ? [1, 2] : n <= 9 ? [2, 2] : n <= 12 ? [2, 3] : n <= 14 ? [3, 3] : [3, 4]);
+/** Papéis que podem cair numa roda de n pessoas. */
+export const possiveis = (n, modo = 'classico') => ORDEM.filter(r => r !== 'morador' && (modo !== 'rapidinha' || PAPEIS[r].rapida) && n >= ({ saci: 6, boto: 8, saco: 9 }[r] || 0));
+/** Sorteia quem existe na partida. Com mais assombração, a vila recebe mais poderes, para continuar tendo chance. */
+export function sortearElenco(n, modo = 'classico', rnd = Math.random) {
+  const pode = possiveis(n, modo), [lo, hi] = faixaRuins(n), c = {}, tem = r => pode.includes(r) && !c[r];
+  const a = lo + (hi > lo && rnd() < ({ 6: .4, 7: .6, 10: .25 }[n] || (n > 14 ? .3 : .5)) ? 1 : 0), muito = a === hi && hi > lo;
+  c[['lobo', 'lobo', 'lobo', 'cuca', 'seco'][Math.floor(rnd() * 5)]] = 1;
+  while (especiais(c) < a) { const r = ['lobo', 'cuca', 'seco'][Math.floor(rnd() * 3)]; if (r === 'lobo' || !c[r]) c[r] = (c[r] || 0) + 1; }
+  if (tem('saci') && !(n < 8 && a > 1) && rnd() < .45) c.saci = 1;
+  if (tem('saco') && !muito && !(c.saci && n < 12) && rnd() < .25) c.saco = 1;
+  const v = n - especiais(c), calados = Math.floor(rnd() * ((muito || n >= 8 ? Math.max(1, Math.floor(v / 4)) : Math.floor(v / 2)) + 1));
+  embaralha(pode.filter(r => PAPEIS[r].time === 'vila'), rnd).slice(0, v - calados).forEach(r => (c[r] = 1));
+  return c;
+}
 export const elenco = g => (g.elenco && Object.keys(g.elenco).length ? g.elenco : sugestao(pids(g).length, regras(g).modo, !!regras(g).estreia));
 export const especiais = c => ORDEM.filter(r => r !== 'morador').reduce((s, r) => s + (c[r] || 0), 0);
 export function erroElenco(c, n, modo = 'classico') {
   if (n < 4) return `${(4 - n) > 1 ? 'Faltam' : 'Falta'} ${4 - n} para começar.`;
   if (n > 16) return 'A roda é de até 16 pessoas.';
+  if (c.surpresa) return '';
   const a = ['lobo', 'cuca', 'seco'].reduce((s, r) => s + (c[r] || 0), 0);
   if (!a) return 'Precisa de pelo menos uma assombração.';
   if (especiais(c) > n) return `Tem ${especiais(c)} papéis para ${n} pessoas.`;
@@ -56,7 +75,9 @@ const LIMPA = ['noite', 'ac', 'dormir', 'juri', 'voto', 'tiro', 'ok', 'arr', 'pa
 function fase(g, f, agora, dur = 0) { g.meta.fase = f; g.meta.seq = (g.meta.seq || 0) + 1; g.meta.t0 = agora; g.meta.ate = dur ? agora + dur * 1000 : 0; }
 
 export function comecar(g, rnd = Math.random, agora = Date.now(), fixo = null) {
-  const c = elenco(g), ps = pids(g);
+  const ps = pids(g), sorteia = () => sortearElenco(ps.length, regras(g).modo, rnd); let c = surpresa(g) ? sorteia() : elenco(g);
+  // Treino com papel escolhido: sorteia até ele cair, para não tirar o lugar de outro
+  if (fixo && surpresa(g)) for (let i = 0; i < 300 && !Object.values(fixo).every(r => (r === 'morador' ? especiais(c) < ps.length : c[r])); i++) c = sorteia();
   let mon = []; ORDEM.forEach(r => { if (r !== 'morador') for (let i = 0; i < (c[r] || 0); i++) mon.push(r); });
   while (mon.length < ps.length) mon.push('morador');
   mon = embaralha(mon, rnd);
