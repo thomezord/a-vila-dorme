@@ -2,7 +2,8 @@
 // Uso: node testes/android.mjs <pasta das fotos>
 import { execSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-const ID = 'br.com.aviladorme.teste', SITE = 'https://aviladorme.com.br/', FOTOS = process.argv[2] || 'fotos'; mkdirSync(FOTOS, { recursive: true });
+const ID = process.env.APP_ID || 'br.com.aviladorme.teste', LOJA = ID === 'br.com.aviladorme', // versão de loja com chave de teste: o site não a reconhece, então o convite é aberto pelo nome
+  SITE = 'https://aviladorme.com.br/', FOTOS = process.argv[2] || 'fotos'; mkdirSync(FOTOS, { recursive: true });
 const sh = c => execSync(c, { maxBuffer: 3e7 }).toString(), dorme = ms => new Promise(r => setTimeout(r, ms));
 const linhas = []; let ruim = 0; const nota = m => { linhas.push(m); console.log(m); };
 const ok = (c, m) => { nota(`${c ? 'ok   ' : 'FALHA'} ${m}`); if (!c) ruim++; return c; };
@@ -67,7 +68,7 @@ try {
   await A.js("__uivo.rede.apagar(__uivo.code)"); await dorme(1500); A.ws.close(); sh(`adb shell am force-stop ${ID}`);
   await S.js("sessionStorage.setItem('estudio',1);location.hash=''"); await dorme(4000); await S.tem('[data-a=ir][data-v=criar]'); await S.toca('[data-a=ir][data-v=criar]'); await S.toca('[data-a=criar]'); ok(await S.tem('.codao', 30), 'site abre outra roda'); const c2 = await S.js('__uivo.code');
   sh(`adb shell pm verify-app-links --re-verify ${ID}`); await dorme(12000); nota(sh(`adb shell pm get-app-links ${ID}`).trim());
-  sh(`adb shell "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${SITE}#r=${c2}'"`); await dorme(3000); ok(frente(), 'convite abre o app, não o navegador'); if (!frente()) abre(`-a android.intent.action.VIEW -d '${SITE}#r=${c2}' ${ID}`);
+  if (!LOJA) { sh(`adb shell "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${SITE}#r=${c2}'"`); await dorme(3000); } ok(LOJA || frente(), 'convite abre o app, não o navegador'); if (!frente()) sh(`adb shell "am start -W -a android.intent.action.VIEW -d '${SITE}#r=${c2}' ${ID}"`);
   A = await app(); ok(await A.ate(`__uivo.code==='${c2}'&&!!__uivo.g`, 30), 'convite leva para a roda certa'); await dorme(1200); foto('12-convite'); await A.toca('[data-a=entrar]'); ok(await S.ate("Object.values(__uivo.g.j).some(j=>j.nome==='App')", 20), 'entrou na roda aberta pelo site');
   await S.js('__uivo.rede.apagar(__uivo.code)'); await dorme(1500); cr.kill();
   for (let i = 0; i < 5 && frente(); i++) { voltar(); await dorme(1500); } ok(!frente(), 'voltar no início sai do app');

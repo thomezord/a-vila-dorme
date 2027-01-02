@@ -1,3 +1,5 @@
 #!/bin/sh
-# Todo commit leva a versão carimbada, para o site e o app mudarem juntos.
+# Todo commit leva a versão carimbada, para o site e os apps mudarem juntos.
+# Atalho (link simbólico) no repositório faz o GitHub Pages recusar o site inteiro.
+if git ls-files -s | grep -q '^120000'; then echo "atalho no repositório: o site não publicaria"; git ls-files -s | grep '^120000'; exit 1; fi
 python3 ferramentas/versao.py && git add versao.json sw.js

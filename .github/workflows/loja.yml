@@ -1,0 +1,64 @@
+# Pacote da Play Store. Roda quando o número em app/versao-loja.txt muda: a loja exige um número maior a cada envio.
+# O pacote sai SEM assinatura. A chave de envio nunca passa por aqui: a assinatura é feita fora, com ferramentas/assina.sh.
+name: Loja
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/versao-loja.txt', '.github/workflows/loja.yml']
+permissions:
+  contents: write
+jobs:
+  loja:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Site e app com a mesma versão
+        run: python3 ../ferramentas/versao.py --confere
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run sync android
+      - name: Compilar o pacote da loja
+        run: |
+          mkdir -p fotos/loja; echo "NUMERO_DA_VERSAO=$(tr -dc 0-9 < versao-loja.txt)" >> $GITHUB_ENV; export NUMERO_DA_VERSAO=$(tr -dc 0-9 < versao-loja.txt)
+          cd android && chmod +x gradlew && ./gradlew --no-daemon bundleRelease 2>&1 | tail -60
+          cp app/build/outputs/bundle/release/app-release.aab ../fotos/loja/a-vila-dorme-sem-assinatura.aab
+          cp app/build/outputs/mapping/release/mapping.txt ../fotos/loja/ || true
+          cp "$(find app/build/intermediates -path '*merged_manifest*elease*' -name AndroidManifest.xml | head -1)" ../fotos/loja/manifesto.xml || true
+        shell: bash
+      - name: Mesmo código em APK, com chave de teste, depurador e jogo antigo, só para jogar no Android virtual
+        run: |
+          node -e "const f=require('fs'),d='android/app/src/main/assets/',c=JSON.parse(f.readFileSync(d+'capacitor.config.json')),v=JSON.parse(f.readFileSync(d+'public/versao.json'));c.android={...c.android,webContentsDebuggingEnabled:true};f.writeFileSync(d+'capacitor.config.json',JSON.stringify(c));v.v='0000000000000000';v.n=1;f.writeFileSync(d+'public/versao.json',JSON.stringify(v));f.appendFileSync(d+'public/estilo.css','\n:root{--versao-velha:1}')"
+          cd android && ./gradlew --no-daemon assembleRelease 2>&1 | tail -20; cp app/build/outputs/apk/release/app-release.apk /tmp/antigo.apk
+        shell: bash
+        env: { CHAVE_ARQUIVO: teste.keystore, CHAVE_SENHA: android, CHAVE_NOME: androiddebugkey, CHAVE_SENHA_NOME: android }
+      - name: Esperar o site publicar esta versão
+        run: |
+          V=$(node -p "JSON.parse(require('fs').readFileSync('../versao.json')).v")
+          for i in $(seq 60); do curl -fsS "https://aviladorme.com.br/versao.json?t=$RANDOM$i" | grep -q "\"$V\"" && exit 0; sleep 10; done; echo "o site não publicou $V"; exit 1
+        shell: bash
+      - name: Jogar no Android virtual
+        env: { APP_ID: br.com.aviladorme }
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
+          IMG="system-images;android-35;google_apis;x86_64"
+          (yes 2>/dev/null || true) | sdkmanager --install emulator platform-tools "$IMG" > /tmp/sdk.log 2>&1 || (tail -20 /tmp/sdk.log; exit 1)
+          echo no | avdmanager create avd -n teste -k "$IMG" -d pixel_6 --force
+          (emulator -avd teste -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -dns-server 8.8.8.8 > /tmp/emu.log 2>&1 &)
+          sleep 20; pgrep -f 'avd teste' > /dev/null || (cat /tmp/emu.log; exit 1)
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || (tail -40 /tmp/emu.log; exit 1)
+          sleep 75 # o celular virtual ainda está se arrumando logo depois de ligar
+          adb install -r /tmp/antigo.apk
+          node testes/android.mjs fotos/loja
+        shell: bash
+      - name: Guardar no ramo capturas
+        if: always()
+        run: ../ferramentas/guarda-fotos.sh loja fotos/loja
