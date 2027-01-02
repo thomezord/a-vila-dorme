@@ -1,9 +1,9 @@
-// Abertura da Thomezord Games em xilogravura, com a voz do Wesley. Um toque pula. Se o vídeo falhar ou demorar, o jogo segue do mesmo jeito.
+// Abertura da Thomezord Games em xilogravura, com a voz do Cego: "Tenha medo não, visse? É da Thomezord Games." Um toque pula. Se o vídeo falhar ou demorar, o jogo segue do mesmo jeito.
 import { LS } from './util.js';
 import { NO_APP } from './nativo.js';
 const MADEIRA = '#241811', PAPEL = '#e9d9b0', BATE = 1.95, FORMATOS = [['alta', 720 / 1560], ['em-pe', 720 / 1280], ['deitada', 1280 / 720]];
 export let passando = false;
-/** Na primeira vez passa inteira; depois começa quando a matriz bate no papel. No navegador, só uma vez por dia. Devolve uma promessa que termina com ela. */
+/** Na primeira vez passa inteira; depois começa na pausa antes de "É da Thomezord Games", com o papel já impresso. No navegador, só uma vez por dia. Devolve uma promessa que termina com ela. */
 export function abertura(comSom) {
   const hoje = new Date().toDateString(), vista = LS.ler('estudio', '');
   try { if (sessionStorage.getItem('estudio')) return Promise.resolve(); sessionStorage.setItem('estudio', 1); } catch (e) { /* sem armazenamento */ }
@@ -35,7 +35,7 @@ export function abertura(comSom) {
     const cor = () => { if (v.currentTime >= BATE) cx.style.background = PAPEL; else quadro = requestAnimationFrame(cor); };
     cx.addEventListener('click', toque); addEventListener('keydown', tecla, true); document.addEventListener('visibilitychange', escondeu);
     v.addEventListener('playing', () => { limite(9000, sai); cancelAnimationFrame(quadro); cor(); }); v.addEventListener('ended', sai); v.addEventListener('error', sai);
-    cx.append(v, aviso); document.body.append(cx); v.src = `estudio/${nome}.mp4${vista ? '#t=1.9' : ''}`; comeca();
+    cx.append(v, aviso); document.body.append(cx); v.src = `estudio/${nome}.mp4${vista ? '#t=2.35' : ''}`; comeca();
   });
 }
 /** Botão voltar do Android durante a abertura. */

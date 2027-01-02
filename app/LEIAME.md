@@ -29,4 +29,4 @@ Só precisa de envio à loja o que está nesta pasta: ícone, nome, permissões,
 
 ## Abertura
 
-`js/estudio.js` toca `estudio/*.mp4` (Thomezord Games em cordel, voz do Wesley). Passa inteira na primeira vez e depois começa na batida; um toque pula; não aparece para quem chega por convite.
+`js/estudio.js` toca `estudio/*.mp4` (Thomezord Games em cordel, voz do Cego: "Tenha medo não, visse?"). Passa inteira na primeira vez e depois começa em "É da Thomezord Games"; um toque pula; não aparece para quem chega por convite.
