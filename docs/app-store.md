@@ -1,5 +1,7 @@
 # App Store: revisão do código e pendências
 
+**Nome na loja (30 de 30):** A Vila Dorme: o Cordel do Lobo
+
 Revisado em 02/01/2027. Identificador: br.com.aviladorme. O pacote de loja compila no GitHub, ainda sem assinatura.
 
 | Ponto | Situação |

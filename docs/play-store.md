@@ -4,7 +4,7 @@ Conta Thomezord Games, pessoal. Preparado em 02/01/2027. Quem declara é o Eduar
 
 ## 1. Criar o app
 
-- **Nome (29 de 30):** A Vila Dorme: Lobisomem e Cia
+- **Nome (30 de 30, confirmado em 02/01/2027):** A Vila Dorme: o Cordel do Lobo
 - **Idioma:** Português (Brasil) · **Tipo:** Jogo · **Preço:** Grátis (depois de publicado, não pode virar pago)
 - **Identificador:** br.com.aviladorme (não muda mais depois do primeiro envio)
 - **Categoria:** Jogos de tabuleiro · **País do teste:** Brasil
