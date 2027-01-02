@@ -13,8 +13,8 @@ export function canal() { // só para testes com várias abas no mesmo navegador
   const bc = new BroadcastChannel('uivo'), s = {}, K = c => 'uivo_canal_' + c, ler = c => JSON.parse(localStorage.getItem(K(c)) || 'null');
   const avisa = (c, g = ler(c)) => (s[c] || []).forEach(f => f(copia(g))), grava = (c, g) => { localStorage.setItem(K(c), JSON.stringify(g)); bc.postMessage([c, copia(g)]); queueMicrotask(() => avisa(c)); };
   bc.onmessage = e => avisa(e.data[0], e.data[1]);
-  return { tipo: 'canal', existe: async c => !!ler(c), criar: async (c, v) => grava(c, v), assinar(c, f) { (s[c] = s[c] || []).push(f); queueMicrotask(() => f(ler(c))); return () => { s[c] = s[c].filter(x => x !== f); }; },
-    async mudar(c, m) { const g = ler(c); if (!g) return; Object.entries(m).forEach(([p, v]) => por(g, p, v)); grava(c, g); }, async transacao(c, f) { const n = f(ler(c)); if (n !== undefined && n) grava(c, n); }, agora: () => Date.now(), presenca() { return () => {}; }, apagar: async c => localStorage.removeItem(K(c)), conexao: f => f(true) };
+  return { tipo: 'canal', sente: true, existe: async c => !!ler(c), criar: async (c, v) => grava(c, v), assinar(c, f) { (s[c] = s[c] || []).push(f); queueMicrotask(() => f(ler(c))); return () => { s[c] = s[c].filter(x => x !== f); }; },
+    async mudar(c, m) { const g = ler(c); if (!g) return; Object.entries(m).forEach(([p, v]) => por(g, p, v)); grava(c, g); }, async transacao(c, f) { const n = f(ler(c)); if (n !== undefined && n) grava(c, n); }, agora: () => Date.now(), presenca(c, p, v = true) { const poe = x => { const g = ler(c); if (g) { por(g, p, x); grava(c, g); } }, sai = () => poe(null); poe(v); addEventListener('pagehide', sai); return () => { removeEventListener('pagehide', sai); sai(); }; }, apagar: async c => localStorage.removeItem(K(c)), conexao: f => f(true) };
 }
 const script = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => no(new Error('rede')); document.head.append(e); });
 let fb;
@@ -29,7 +29,7 @@ export function firebaseRede() {
     const prazo = (p, ms = 12000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('tempo')), ms))]);
     const antes = await prazo(new Promise(ok => { const s = au.onAuthStateChanged(u => { ok(u); queueMicrotask(() => s()); }); }));
     const uid = (antes || (await prazo(au.signInAnonymously())).user).uid, quieto = e => console.warn('rede', e && (e.code || e.message));
-    return { tipo: 'firebase',
+    return { tipo: 'firebase', sente: true,
       existe: async c => (await prazo(db.ref(RAIZ(c) + '/meta').get())).exists(),
       criar(c, v) { const g = copia(v); g.meta.criado = firebase.database.ServerValue.TIMESTAMP; g.q = { [uid]: g.meta.dono }; return prazo(db.ref(RAIZ(c)).set(g)); },
       /** Entra pela porta e acompanha a sala. Com a partida em andamento, espera do lado de fora (fase 'fora') até a próxima. */

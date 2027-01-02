@@ -88,6 +88,7 @@ export function comecar(g, rnd = Math.random, agora = Date.now(), fixo = null) {
   return g;
 }
 export function voltarSala(g, agora = Date.now()) {
+  Object.keys((g.est && g.est.foi) || {}).forEach(p => { delete g.j[p]; });
   LIMPA.forEach(k => delete g[k]);
   pids(g).forEach(p => { delete g.j[p].papel; delete g.j[p].vivo; delete g.j[p].saiu; });
   g.meta.rodada = 0; fase(g, 'sala', agora); return g;
@@ -140,7 +141,7 @@ export function acaoNoite(g, p) {
     const al = V.filter(x => time(g, x) !== 'assombracao');
     return { tipo: 'bando', titulo: 'Quem some esta noite?', alvos: al, extra: r === 'cuca' ? { titulo: 'E quem vai dormir?', alvos: al.filter(x => x !== e.cuca) } : null };
   }
-  if (r === 'boto' && !par(g)) return { tipo: 'par', titulo: PAPEIS.boto.noite, alvos: V, n: 2 };
+  if (r === 'boto' && !par(g) && !e.semPar) return { tipo: 'par', titulo: PAPEIS.boto.noite, alvos: V, n: 2 };
   if (r === 'benzedeira') return { tipo: 'um', titulo: PAPEIS.benzedeira.noite, alvos: V.filter(x => x !== e.benz) };
   if (r === 'perna') return { tipo: 'um', titulo: PAPEIS.perna.noite, alvos: outros.filter(x => x !== e.perna) };
   if (r === 'matinta' && (e.remedio || e.feitico)) return { tipo: 'frascos', titulo: PAPEIS.matinta.noite, alvos: V, remedio: !!e.remedio, feitico: !!e.feitico };
@@ -167,7 +168,7 @@ function resolverNoite(g, rnd, agora) {
   if (mt && mt.a && mt.f === 'f' && e.feitico) { e.feitico = false; feit = mt.a; visita(mt.p, mt.a); }
   const sc = usa('saco'); const ensaca = sc && sc.a ? sc.a : ''; if (ensaca) visita(sc.p, ensaca);
   const pn = usa('perna'); let chute = ''; if (pn && pn.a && pn.a !== e.perna) { chute = pn.a; visita(pn.p, chute); } e.perna = chute;
-  if (!par(g)) { const bo = usa('boto'); if (bo && bo.a && vivo(g, bo.b) && bo.a !== bo.b) { g.par = [bo.a, bo.b]; visita(bo.p, bo.a); visita(bo.p, bo.b); g.par.forEach((x, i) => segredo(g, x, { k: 'par', p: g.par[1 - i] })); } }
+  if (!par(g) && !e.semPar) { const bo = usa('boto'); if (bo && bo.a && vivo(g, bo.b) && bo.a !== bo.b) { g.par = [bo.a, bo.b]; visita(bo.p, bo.a); visita(bo.p, bo.b); g.par.forEach((x, i) => segredo(g, x, { k: 'par', p: g.par[1 - i] })); } }
   const ct = usa('cartomante'); if (ct && ct.a) { visita(ct.p, ct.a); segredo(g, ct.p, { k: 'carta', p: ct.a, v: !!PAPEIS[papel(g, ct.a)].vista }); }
   const fz = usa('fulozinha'); if (fz && fz.a) segredo(g, fz.p, { k: 'visita', p: fz.a, q: embaralha(visitas[fz.a] || [], rnd) });
   // quem sai
@@ -188,6 +189,21 @@ function resolverNoite(g, rnd, agora) {
   hist(g, 'noite', { l: fora }); if (vivo(g, chute)) hist(g, 'chute', { p: chute });
   ult(g, 'noite', { fora, arrepio, mudos: Object.keys(m).map(p => ({ p, c: m[p] })) });
   return seguir(g, fora, 'dia', agora);
+}
+
+/** Alguém foi embora de verdade, no meio da história: sai sem morrer, sem tiro do Caçador e sem levar o par. Ainda no folheto, a roda volta para a sala, porque o elenco mudou. */
+export function foiEmbora(g, p, agora = Date.now()) {
+  const m = g.meta; if (!g.j[p]) return false;
+  if (m.fase === 'sala') { delete g.j[p]; return true; }
+  if (m.fase === 'folheto') { delete g.j[p]; voltarSala(g, agora); return true; }
+  const e = g.est = g.est || {}; e.foi = Object.assign({}, e.foi, { [p]: true }); if (m.fase === 'fim') return true;
+  if (!vivo(g, p)) { if (m.fase === 'tiro' && m.cac === p) g.tiro = { [p]: '-' }; return true; }
+  g.j[p].vivo = false; g.j[p].saiu = { r: m.rodada, como: 'saida' }; g.saidas = vals(g.saidas).concat(p); hist(g, 'foi', { p });
+  if (par(g) && par(g).includes(p)) { delete g.par; e.semPar = true; }
+  const A = (g.noite && g.noite[R(g)]) || {}; if (m.fase === 'noite') Object.keys(A).forEach(q => { if (A[q] && (A[q].a === p || A[q].b === p)) delete A[q]; }); // quem tinha escolhido essa pessoa escolhe de novo
+  const v = m.fase !== 'tiro' && vitoria(g); if (v) return encerrar(g, v, agora);
+  if (m.reu === p) { m.reu = ''; fase(g, 'dia', agora, e.resta || 0); }
+  return true;
 }
 
 export const jurados = g => vivos(g).filter(p => p !== g.meta.reu && !mudo(g, p));

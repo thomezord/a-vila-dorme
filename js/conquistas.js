@@ -12,7 +12,7 @@ export const CONQUISTAS = [
   { id: 'reza', n: 'Reza forte', d: 'Salvar alguém como Benzedeira.', i: 'flor', c: (g, p) => seg(g, p).some(i => i.k === 'salvou') },
   { id: 'carta', n: 'Não erra uma', d: 'Achar uma assombração de verdade nas cartas.', i: 'estrela', c: (g, p) => seg(g, p).some(i => i.k === 'carta' && i.v && time(g, i.p) === 'assombracao') },
   { id: 'mira', n: 'Boa pontaria', d: 'Levar uma assombração junto como Caçador.', i: 'chapeu', c: (g, p) => papel(g, p) === 'cacador' && vals(g.hist).some(h => h.k === 'tiro' && vals(h.l).some(q => time(g, q) === 'assombracao')) },
-  { id: 'amor', n: 'Rio abaixo', d: 'Vencer como casal.', i: 'coracao', c: g => g.fim.time === 'casal' && !!par(g) },
+  { id: 'amor', n: 'Rio abaixo', d: 'Vencer como casal.', i: 'coracao', c: (g, p) => g.fim.time === 'casal' && (par(g) || []).includes(p) },
   { id: 'alem', n: 'Do outro lado', d: 'Vencer depois de já ter saído da vila.', i: 'jangada', c: (g, p) => venceu(g, p) && !vivo(g, p) && papel(g, p) !== 'saci' },
   { id: 'rodao', n: 'Rodão', d: 'Jogar com 12 pessoas ou mais.', i: 'boi', c: g => pids(g).filter(p => !g.j[p].bot).length >= 12 },
   { id: 'elenco', n: 'Coleção completa', d: 'Jogar com os 15 papéis.', i: 'viola', c: (g, p, e) => Object.keys(e.papeis || {}).length >= 15 },

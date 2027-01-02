@@ -15,7 +15,7 @@ const q = new URLSearchParams(location.search), TESTE = q.get('rede') === 'canal
 const vals = L.vals, NOMES = ['Zefa', 'Tonho', 'Ciça', 'Biu', 'Nena', 'Chico', 'Rosa', 'Dão', 'Lia', 'Juca', 'Marlene', 'Neco', 'Socorro', 'Pedrinho', 'Graça'];
 const sufixo = q.get('eu') ? '_' + q.get('eu') : '';
 let eu = LS.ler('eu' + sufixo); if (!eu) { eu = 'p' + sorteia(9); LS.por('eu' + sufixo, eu); }
-const VERSAO = '2026-12-29' + (N.NO_APP ? ' app' : '');
+const VERSAO = '2027-01-02' + (N.NO_APP ? ' app' : '');
 const nova = () => ({ sel: [], sel2: '', frasco: '', troca: false, viu: false, cad: '', segura: null, aberto: null });
 const X = window.__uivo = {
   tela: 'inicio', modo: '', code: '', g: null, eu, ui: nova(), rede: null, ocupado: false, erro: '', digitado: '', demora: false, nomes: LS.ler('nomes', ['', '', '', '', '', '']), tr: { n: 8, papel: '', sur: '' },
@@ -24,7 +24,11 @@ const X = window.__uivo = {
   jaOpinou: () => !!X.g && LS.ler('opinou') === partida(), dono: () => !!X.g && (X.modo === 'umso' || X.g.meta.dono === X.eu), volta: '',
   relogio: () => X.g && X.g.meta.ate && X.g.meta.fase === 'dia' ? `<div class="reloj rl" data-ate="${X.g.meta.ate}"></div>` : '',
 };
-Som.ajustar(X.conf); Som.aoFalar(() => p2()); X.falando = Som.falando; X.narra = () => narrando(); let abertura = false;
+Som.ajustar(X.conf); Som.aoFalar(() => p2()); X.falando = Som.falando; X.narra = () => narrando();
+/** Quem decide pela roda: quem abriu ou, se o celular dessa pessoa caiu há mais de 10 segundos, a primeira pessoa presente. */
+let semDono = 0; X.manda = () => X.dono() || (X.modo === 'mesa' && semDono > 0 && Date.now() - semDono > 10000 && lider());
+const igual = n => n.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), repetido = (g, n) => L.pids(g).some(p => p !== eu && igual(g.j[p].nome) === igual(n)), avisoNome = n => `Já tem ${n} nesta roda. Use um apelido ou o sobrenome.`;
+ let abertura = false;
 const agora = () => (X.rede ? X.rede.agora() : Date.now());
 const vibra = p => { if (X.conf.vibra && N.IPHONE) return N.vibra(p); if (X.conf.vibra && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
 /** Dentro do app do iPhone a área de transferência nova não existe; esta serve para os dois. */
@@ -55,7 +59,7 @@ let chave = '';
 function pinta() {
   const g = X.g, k = X.tela + (X.tela === 'jogo' && g ? g.meta.seq + (X.modo === 'umso' ? X.ui.aberto + vez() : '') : ''), mudou = k !== chave; chave = k;
   document.body.className = [X.conf.grande && 'grande', X.conf.calmo && 'calmo', X.modo === 'tv' && X.tela === 'jogo' && 'na-tv'].filter(Boolean).join(' ');
-  pintar(ap, `<div class="palco-g" data-k="${esc(k)}" ${(X.tela === 'jogo' && (X.ui.cena || X.ui.festaOn)) || X.ui.papel || X.ui.menu ? 'inert' : ''}>${tela()}</div>${X.tela === 'jogo' && X.ui.cena ? T.cena(X) : ''}${X.tela === 'jogo' && X.ui.festaOn ? T.festa(X) : ''}${X.tela === 'jogo' && !X.ui.papel && !X.ui.menu && Som.falando() ? T.narrando() : ''}${X.ui.papel ? T.detalhe(X) : ''}${X.ui.menu ? T.menu(X) : ''}${X.aviso ? `<div class="torrada" data-k="tor">${esc(X.aviso)}</div>` : ''}`);
+  pintar(ap, `<div class="palco-g" data-k="${esc(k)}" ${(X.tela === 'jogo' && (X.ui.cena || X.ui.festaOn)) || X.ui.papel || X.ui.menu ? 'inert' : ''}>${tela()}</div>${X.tela === 'jogo' && X.ui.cena ? T.cena(X) : ''}${X.tela === 'jogo' && X.ui.festaOn ? T.festa(X) : ''}${X.tela === 'jogo' && !X.ui.papel && !X.ui.menu && Som.falando() ? T.narrando() : ''}${X.ui.papel ? T.detalhe(X) : ''}${X.ui.menu ? T.menu(X) : ''}${X.g && X.mudou && X.tela !== 'jogo' ? T.mudou(X) : ''}${X.aviso ? `<div class="torrada" data-k="tor">${esc(X.aviso)}</div>` : ''}`);
   if (mudou) window.scrollTo(0, 0);
   aula(); qr(); tique();
 }
@@ -74,9 +78,9 @@ async function qr() {
 }
 
 // ---------- ligação com a partida ----------
-let solta = null, presente = null, seq = -1, ultVisto = null, primeiro = true;
+let solta = null, presente = null, faseAntes = '', seq = -1, ultVisto = null, primeiro = true;
 function ligar(rede, code, modo) {
-  desligar(); X.rede = rede; X.code = code; X.modo = modo; X.tela = 'jogo'; X.g = null; X.ui = nova(); seq = -1; ultVisto = null; primeiro = true;
+  desligar(); X.rede = rede; X.code = code; X.modo = modo; X.tela = 'jogo'; X.g = null; X.ui = nova(); X.mudou = ''; semDono = 0; faseAntes = ''; seq = -1; ultVisto = null; primeiro = true;
   solta = rede.assinar(code, chegou, modo === 'tv' ? 'tv' : X.eu); acordado(); p2();
 }
 function desligar() { if (N.NO_APP && X.g) N.acorda(false); if (solta) solta(); if (presente) presente(); solta = presente = null; X.rede = null; X.g = null; X.modo = ''; clearTimeout(tCena); Som.ambiente(''); Som.calar(); }
@@ -86,7 +90,11 @@ function chegou(g) {
   if (X.modo === 'mesa' && !presente && g.j[X.eu]) presente = X.rede.presenca(X.code, `j/${X.eu}/on`);
   if (X.modo === 'tv' && !presente && m.fase !== 'fora') presente = X.rede.presenca(X.code, 'meta/tv');
   if (m.seq !== seq) {
-    const abriu = primeiro; if (X.tela === 'aprenda' && seq !== -1) { X.tela = 'jogo'; Aula.para(); } seq = m.seq; Som.calar(); const segura = X.ui.segura; X.ui = Object.assign(nova(), { menu: false, novas: X.ui.novas, segura: null }); X.demora = false; proximo.clear(); falouTempo = false;
+    const abriu = primeiro, vinha = faseAntes; faseAntes = m.fase;
+    // Começou a partida: todo mundo volta para a roda. No meio dela, ou escrevendo um recado, só um aviso.
+    if (X.tela !== 'jogo' && !abriu) { if (X.tela === 'aprenda' || (vinha === 'sala' && X.tela !== 'opiniao')) { X.tela = 'jogo'; Aula.para(); } else X.mudou = vinha === 'sala' ? 'A partida começou!' : m.fase === 'fim' ? 'A história acabou!' : 'A vila mudou.'; }
+    if (vinha === 'folheto' && m.fase === 'sala') aviso('Alguém foi embora, ou a partida foi encerrada. Dá para começar de novo.');
+    seq = m.seq; Som.calar(); const segura = X.ui.segura; X.ui = Object.assign(nova(), { menu: false, novas: X.ui.novas, segura: null }); X.demora = false; proximo.clear(); falouTempo = false;
     if (m.fase === 'sala') { X.ui.novas = null; }
     if (g.ult && g.ult.id !== ultVisto && !abriu) { ultVisto = g.ult.id; abrirCena(g.ult); } else { ultVisto = g.ult ? g.ult.id : null; entrou(abriu); }
   }
@@ -146,7 +154,7 @@ function confete() {
 }
 
 // ---------- andamento ----------
-const aqui = p => X.g.j[p] && !X.g.j[p].bot && (X.rede.tipo !== 'firebase' || X.g.j[p].on);
+const aqui = p => X.g.j[p] && !X.g.j[p].bot && (!X.rede.sente || X.g.j[p].on);
 function lider() { const g = X.g; if (X.modo !== 'mesa') return X.modo !== 'tv'; return (aqui(g.meta.dono) ? g.meta.dono : L.pids(g).find(aqui)) === X.eu; }
 let tAv = 0;
 function agendar() { clearTimeout(tAv); const g = X.g; if (!g || ['sala', 'fim'].includes(g.meta.fase) || X.modo === 'tv') return; const c = JSON.parse(JSON.stringify(g)); if (!L.avancar(c, Math.random, agora())) return; tAv = setTimeout(() => avancar(false), lider() ? 60 : 2600 + Math.random() * 1200); }
@@ -163,6 +171,7 @@ function tique() {
 }
 setInterval(() => {
   tique(); const g = X.g; if (!g || !X.rede) return; const m = g.meta, t = agora();
+  if (X.modo === 'mesa') { semDono = aqui(m.dono) ? 0 : semDono || Date.now(); if (X.manda() !== X.mandava) { X.mandava = X.manda(); if (X.mandava && !X.dono()) aviso('Quem abriu a roda caiu. Agora é você quem toca a partida.'); p2(); } }
   if (m.ate && t >= m.ate && !X.ui.cena) agendar();
   if (m.ate && !X.ui.cena) { const s = Math.ceil((m.ate - t) / 1000); if (m.fase === 'dia' && s === 20 && !falouTempo) { falouTempo = true; falar('tempo'); } if (s <= 5 && s > 0 && s !== ultSeg) { ultSeg = s; fx('relogio'); } }
   const d = !['sala', 'fim', 'dia', 'berlinda'].includes(m.fase) && t - m.t0 > 25000; if (d !== X.demora) { X.demora = d; p2(); }
@@ -182,20 +191,20 @@ async function tenta(f) { X.ocupado = true; X.erro = ''; p2(); try { await f(); 
 function local(modo, ps, extra) { const r = memoria(), g = { meta: Object.assign({ fase: 'sala', seq: 1, rodada: 0, dono: ps[0].id, criado: Date.now(), t0: Date.now(), ate: 0 }), regras: Object.assign({}, L.REGRAS, extra), j: Object.fromEntries(ps.map((p, i) => [p.id, { nome: p.nome, sim: p.sim, cor: p.cor, ord: i, bot: !!p.bot }])) }; return { r, g }; }
 const muda = f => { const s = X.g.meta.seq; return X.rede.transacao(X.code, g => { if (!g || g.meta.seq !== s) return undefined; f(g); return g; }); };
 const A = {
-  ir(e, v) { guardaPerfil(); X.mandou = ''; Som.fx('toque'); X.erro = ''; X.ui.menu = false; X.ui.papel = null; if (v === 'jogo') { X.tela = X.g ? 'jogo' : 'inicio'; } else { if (v === 'inicio' && X.g) desligar(); X.tela = v; if (v === 'entrar') X.code = ''; } p2(); },
+  ir(e, v) { guardaPerfil(); X.mandou = ''; Som.fx('toque'); X.erro = ''; X.ui.menu = false; X.ui.papel = null; if (v === 'jogo') { X.tela = X.g ? 'jogo' : 'inicio'; X.mudou = ''; } else { if (v === 'inicio' && X.g) desligar(); X.tela = v; if (v === 'entrar') X.code = ''; } p2(); },
   som() { conf('som', !X.conf.som); Aula.volume(X.conf.som); if (X.conf.som && Aula.ativa()) Aula.amb(); }, cf(e, v) { conf(v, !X.conf[v]); }, fala(e, v) { if (v !== 'muda') LS.por('falaAntes', v); conf('fala', v); if (v === 'muda') Som.calar(); else if (e && X.tela === 'ajustes') Som.falar('debate', true); }, cala() { A.fala(null, X.conf.fala === 'muda' ? LS.ler('falaAntes') || 'completa' : 'muda'); aviso(X.conf.fala === 'muda' ? 'Narrador calado. Toque de novo no topo para ligar.' : 'Narrador ligado.'); }, pula() { Som.calar(); p2(); }, narra(e, v) { conf('narra', v); },
   sim(e, v) { guardaPerfil(); X.perfil.sim = v; Som.fx('marca'); guardaPerfil(); p2(); }, cor(e, v) { guardaPerfil(); X.perfil.cor = v; Som.fx('marca'); guardaPerfil(); p2(); },
   criar() { guardaPerfil(); if (!X.perfil.nome) { X.erro = 'Escreva seu nome primeiro.'; return p2(); }
     tenta(async () => { const r = await redeMesa('#criar'); X.rede = r; let c; for (let i = 0; i < 6; i++) { c = sorteia(4, 'ABCDEFGHJKMNPQRSTUVWXYZ'); if (!(await r.existe(c))) break; } await r.criar(c, { meta: { fase: 'sala', seq: 1, rodada: 0, dono: eu, criado: r.agora(), t0: r.agora(), ate: 0 }, regras: Object.assign({}, L.REGRAS, { estreia: !LS.ler('mesa') }), j: { [eu]: ficha() } }); lembra(c); history.replaceState(null, '', '#r=' + c); ligar(r, c, 'mesa'); }); },
   entrar() { guardaPerfil(); const i = document.getElementById('cd'), c = (X.code || (i && i.value) || '').trim().toUpperCase(); X.digitado = c; if (c.length !== 4) { X.erro = 'O código tem 4 letras.'; return p2(); } if (!X.perfil.nome) { X.erro = 'Escreva seu nome primeiro.'; return p2(); }
-    if (X.g && X.rede && X.tela === 'jogo') { if (L.pids(X.g).length >= 16) { X.erro = 'A roda está cheia.'; return p2(); } return minha({ ['j/' + eu]: ficha() }); }
-    tenta(async () => { const r = await redeMesa('#r=' + c); if (!(await r.existe(c))) throw new Error('nada'); X.rede = r; lembra(c); history.replaceState(null, '', '#r=' + c); ligar(r, c, 'mesa'); const s = r.assinar(c, g => { if (!g) return; queueMicrotask(() => s && s()); if (g.meta.fase === 'sala' && !(g.j && g.j[eu]) && L.pids(g).length < 16) r.mudar(c, { ['j/' + eu]: ficha() }); }, eu); }); },
+    if (X.g && X.rede && X.tela === 'jogo') { if (repetido(X.g, X.perfil.nome)) { X.erro = avisoNome(X.perfil.nome); return p2(); } X.erro = ''; if (L.pids(X.g).length >= 16) { X.erro = 'A roda está cheia.'; return p2(); } return minha({ ['j/' + eu]: ficha() }); }
+    tenta(async () => { const r = await redeMesa('#r=' + c); if (!(await r.existe(c))) throw new Error('nada'); X.rede = r; lembra(c); history.replaceState(null, '', '#r=' + c); ligar(r, c, 'mesa'); const s = r.assinar(c, g => { if (!g) return; queueMicrotask(() => s && s()); if (g.meta.fase === 'sala' && !(g.j && g.j[eu]) && repetido(g, X.perfil.nome)) { X.erro = avisoNome(X.perfil.nome); return p2(); } if (g.meta.fase === 'sala' && !(g.j && g.j[eu]) && L.pids(g).length < 16) r.mudar(c, { ['j/' + eu]: ficha() }); }, eu); }); },
   voltarRoda() { const c = X.volta; tenta(async () => { const r = await redeMesa('#r=' + c); if (!(await r.existe(c))) { X.volta = ''; throw new Error('nada'); } history.replaceState(null, '', '#r=' + c); ligar(r, c, 'mesa'); }); },
   tv() { const c = document.getElementById('cd').value.trim().toUpperCase(); X.digitado = c; if (c.length !== 4) { X.erro = 'O código tem 4 letras.'; return p2(); } tenta(async () => { const r = await redeMesa('#tv=' + c); if (!(await r.existe(c))) throw new Error('nada'); history.replaceState(null, '', '#tv=' + c); ligar(r, c, 'tv'); }); },
   maisNome() { nomes(); X.nomes.push(''); p2(); }, tiraNome(e, v) { nomes(); X.nomes.splice(+v, 1); p2(); },
-  comecaUmso() { nomes(); LS.por('nomes', X.nomes); const ps = X.nomes.map((n, i) => ({ id: 'u' + i, nome: n || 'Pessoa ' + (i + 1), sim: SIMBOLOS[i % 16], cor: CORES[i % 6] })); const { r, g } = local('umso', ps, { aberto: false, estreia: !LS.ler('mesa') }); r.criar('X', g); X.eu = 'u0'; ligar(r, 'X', 'umso'); },
+  comecaUmso() { nomes(); LS.por('nomes', X.nomes); const ds = X.nomes.filter(Boolean), dup = ds.find((n, i) => ds.findIndex(x => igual(x) === igual(n)) < i); if (dup) return aviso(`Tem mais de uma pessoa chamada ${dup}.`); const ps = X.nomes.map((n, i) => ({ id: 'u' + i, nome: n || 'Pessoa ' + (i + 1), sim: SIMBOLOS[i % 16], cor: CORES[i % 6] })); const { r, g } = local('umso', ps, { aberto: false, estreia: !LS.ler('mesa') }); r.criar('X', g); X.eu = 'u0'; ligar(r, 'X', 'umso'); },
   ts(e, v) { X.tr.sur = v; Som.fx('marca'); p2(); }, tn(e, v) { X.tr.n = +v; Som.fx('marca'); p2(); }, tp(e, v) { X.tr.papel = v; Som.fx('marca'); p2(); },
-  treinar() { const n = X.tr.n, pp = X.tr.papel, ps = [{ id: 'eu', nome: X.perfil.nome || 'Você', sim: X.perfil.sim, cor: X.perfil.cor }].concat(L.embaralha(NOMES).slice(0, n - 1).map((nm, i) => ({ id: 'b' + i, nome: nm, sim: SIMBOLOS.filter(s => s !== X.perfil.sim)[i], cor: CORES[(i * 5 + 2) % 6], bot: true })));
+  treinar() { const n = X.tr.n, pp = X.tr.papel, ps = [{ id: 'eu', nome: X.perfil.nome || 'Você', sim: X.perfil.sim, cor: X.perfil.cor }].concat(L.embaralha(NOMES.filter(x => igual(x) !== igual(X.perfil.nome))).slice(0, n - 1).map((nm, i) => ({ id: 'b' + i, nome: nm, sim: SIMBOLOS.filter(s => s !== X.perfil.sim)[i], cor: CORES[(i * 5 + 2) % 6], bot: true })));
     const { r, g } = local('treino', ps, { debate: 0 }); if (X.tr.sur && (!pp || pp === 'morador' || L.possiveis(n).includes(pp))) g.elenco = { surpresa: 1 }; else if (pp && pp !== 'morador') { const c = L.sugestao(n); if (!c[pp]) { c[pp] = 1; g.elenco = c; } } L.comecar(g, Math.random, Date.now(), pp ? { eu: pp } : null); r.criar('T', g); X.eu = 'eu'; ligar(r, 'T', 'treino'); primeiro = false; },
   // sala
   zap() { window.open('https://wa.me/?text=' + encodeURIComponent('Bora jogar A Vila Dorme? A assombração já acordou. Entra aqui: ' + link()), '_blank'); }, copiar() { (navigator.clipboard ? navigator.clipboard.writeText(link()) : copiaAntiga(link())).then(() => aviso('Link copiado'), () => aviso(link())); },
@@ -203,6 +212,7 @@ const A = {
   el(e, v) { const c = Object.assign({}, L.elenco(X.g)); c[v] = Math.max(0, Math.min(v === 'lobo' ? 4 : 1, (c[v] || 0) + +e.dataset.d)); if (!c[v]) delete c[v]; Som.fx('marca'); minha({ elenco: c }); }, elAuto() { minha({ elenco: null }); },
   robo() { const g = X.g, us = L.pids(g).map(p => g.j[p].nome), n = NOMES.find(x => !us.includes(x)) || 'Robô'; const i = L.pids(g).length; minha({ ['j/b' + sorteia(6)]: { nome: n, sim: SIMBOLOS.find(s => !L.pids(g).some(p => g.j[p].sim === s)) || 'pote', cor: CORES[(i * 5 + 1) % 6], ord: agora(), bot: true } }); },
   tirar(e) { minha({ ['j/' + e.dataset.p]: null }); }, comecar() { muda(g => L.comecar(g, Math.random, agora())); }, denovo() { if (X.modo === 'treino') { const t = X.tr; desligar(); X.tr = t; return A.treinar(); } muda(g => L.voltarSala(g, agora())); },
+  foi(e) { const p = e.dataset.p; if (X.ui.certeza !== 'foi' + p) { X.ui.certeza = 'foi' + p; return p2(); } X.ui.certeza = ''; X.rede.transacao(X.code, g => (g && g.meta && L.foiEmbora(g, p, agora()) ? g : undefined)); },
   // partida
   decorei() { const p = quem(); minha({ ['ok/' + p]: true }); X.ui.viu = false; X.ui.aberto = null; }, souEu() { X.ui = Object.assign(X.ui, { aberto: vez(), sel: [], sel2: '', frasco: '', viu: false }); Som.fx('marca'); p2(); },
   sel(e) { const p = e.dataset.p, n = +(e.closest('.grade')?.dataset.n || 1), s = X.ui.sel; X.ui.sel = s.includes(p) ? s.filter(x => x !== p) : s.concat(p).slice(-n); Som.fx('marca'); p2(); }, sel2(e) { X.ui.sel2 = X.ui.sel2 === e.dataset.p ? '' : e.dataset.p; Som.fx('marca'); p2(); }, frasco(e, v) { X.ui.frasco = X.ui.frasco === v ? '' : v; X.ui.sel = []; Som.fx('marca'); p2(); },
@@ -230,7 +240,9 @@ const A = {
   // miudezas
   papel(e, v) { X.ui.papel = v; Som.fx('toque'); p2(); }, ouvir(e, v) { Som.falar('p_' + v, true); }, menu() { X.ui.menu = true; X.ui.certeza = ''; p2(); }, fecha() { X.ui.menu = false; X.ui.papel = null; Som.calar(); p2(); },
   encerrar() { if (X.ui.certeza !== 'enc') { X.ui.certeza = 'enc'; return p2(); } X.ui.menu = false; if (X.modo === 'treino') return A.sair(null, null, true); muda(g => L.voltarSala(g, agora())); },
-  sair(e, v, ja) { if (!ja && X.ui.menu && X.ui.certeza !== 'sair') { X.ui.certeza = 'sair'; return p2(); } const { rede: r, code: c, g, modo } = X; if (modo === 'mesa' && g && g.meta.fase === 'sala' && g.j[eu]) { const resto = L.pids(g).filter(p => p !== eu && !g.j[p].bot); if (!resto.length) r.apagar(c); else r.mudar(c, Object.assign({ ['j/' + eu]: null }, g.meta.dono === eu ? { 'meta/dono': resto[0] } : {})); } desligar(); X.code = ''; X.volta = ''; LS.por('ultima', null); X.eu = eu; X.ui = nova(); X.tela = 'inicio'; history.replaceState(null, '', location.pathname + location.search); p2(); },
+  sair(e, v, ja) { if (!ja && X.ui.menu && X.ui.certeza !== 'sair') { X.ui.certeza = 'sair'; return p2(); } const { rede: r, code: c, g, modo } = X; if (modo === 'mesa' && g && g.meta.fase === 'sala' && g.j[eu]) { const resto = L.pids(g).filter(p => p !== eu && !g.j[p].bot); if (!resto.length) r.apagar(c); else r.mudar(c, Object.assign({ ['j/' + eu]: null }, g.meta.dono === eu ? { 'meta/dono': resto[0] } : {})); }
+    else if (modo === 'mesa' && g && g.j[eu] && g.j[eu].papel) { const t = agora(), herda = L.pids(g).filter(p => p !== eu && !g.j[p].bot).sort((a, b) => !!g.j[b].on - !!g.j[a].on)[0]; r.transacao(c, x => { if (!x || !x.meta || !L.foiEmbora(x, eu, t)) return undefined; if (x.meta.dono === eu && herda && x.j[herda]) x.meta.dono = herda; return x; }); }
+    desligar(); X.code = ''; X.volta = ''; LS.por('ultima', null); X.eu = eu; X.ui = nova(); X.tela = 'inicio'; history.replaceState(null, '', location.pathname + location.search); p2(); },
 };
 const nomes = () => { document.querySelectorAll('[data-nome]').forEach(i => { X.nomes[+i.dataset.nome] = i.value.trim(); }); };
 function conf(k, v) { X.conf[k] = v; LS.por('conf', X.conf); Som.ajustar(X.conf); if (k === 'musica' && v && X.g) entrouAmb(); if (k === 'narra' && X.g) entrouAmb(); p2(); }

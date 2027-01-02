@@ -48,7 +48,7 @@ export const PAPEIS = {
     poder: 'Quer ser expulso no voto. Se conseguir, vence sozinho e a partida acaba.', dica: 'Se exagerar, a vila percebe. Seja só um pouquinho suspeito.',
     lenda: 'Vem no redemoinho, dá nó em crina, azeda o leite e some rindo.', vista: false },
   saco: { nome: 'Homem do Saco', time: 'sozinho', curto: 'Leva um por noite. Joga contra todos.', max: 1,
-    poder: 'Toda noite, desde a primeira, põe alguém no saco. Só escapa quem estiver protegido. Vence se chegar aos dois últimos. A vila e as assombrações querem você fora.', dica: 'Deixe a vila e o bando brigarem. Você só precisa sobrar.',
+    poder: 'Toda noite, desde a primeira, põe alguém no saco. Só escapa quem estiver protegido. Vence se chegar aos dois últimos. A vila e as assombrações querem você fora: enquanto você estiver na vila, nenhum dos dois lados vence.', dica: 'Deixe a vila e o bando brigarem. Você só precisa sobrar.',
     lenda: 'Toda criança já ouviu: se não se comportar, o Homem do Saco passa e leva.', vista: true, noite: 'Quem vai para o saco?' },
 };
 export const ORDEM = ['lobo', 'cuca', 'seco', 'cartomante', 'benzedeira', 'perna', 'fulozinha', 'matinta', 'cacador', 'coveiro', 'curupira', 'boto', 'saci', 'saco', 'morador'];
