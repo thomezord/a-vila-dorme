@@ -37,6 +37,17 @@ export async function falar(chave, forca) {
 export function calar() { pedido++; if (tocando) { const s = tocando; tocando = null; try { s.stop(); } catch (e) {} trilha.gain.setTargetAtTime(.34, ctx.currentTime, .3); avisa(); } }
 export function aquecer(l) { if (ctx && indice) l.forEach(k => { for (let i = 0; i < (indice[k] || 0); i++) carregar(k + i).catch(() => {}); }); }
 
+/** Estrofe do "Aprenda a jogar", a partir de um ponto. Devolve { agora, para } ou null se não deu para tocar. */
+export async function recita(nome, de = 0) {
+  if (!ctx || !conf.som) return null; calar();
+  try {
+    const b = await Promise.race([carregar(nome), new Promise((_, no) => setTimeout(no, 6000))]); if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(ok => setTimeout(ok, 800))]); if (ctx.state !== 'running' || de >= b.duration) return null;
+    const s = ctx.createBufferSource(), i = ctx.currentTime + .03; s.buffer = b; s.connect(voz); trilha.gain.cancelScheduledValues(ctx.currentTime); trilha.gain.setTargetAtTime(.1, ctx.currentTime, .12); sessao('playback'); s.start(i, de);
+    return { agora: () => de + Math.max(0, ctx.currentTime - i), para() { try { s.stop(); } catch (e) {} trilha.gain.setTargetAtTime(.34, ctx.currentTime, .5); } };
+  } catch (e) { return null; }
+}
+export const aquecerAula = i => { if (ctx && conf.som && i < 12) carregar('aula' + i).catch(() => {}); };
+
 // ---- instrumentos ----
 const env = (g, t, a, v, d) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
 function osc(tp, f, t, d, v, out, a = .006, f2) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = tp; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); env(g, t, a, v, d); o.connect(g).connect(out); o.start(t); o.stop(t + a + d + .05); return o; }

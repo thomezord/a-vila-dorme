@@ -9,6 +9,7 @@ import { cartaz } from './cartaz.js';
 import * as Som from './som.js';
 import * as N from './nativo.js';
 import * as E from './estudio.js';
+import * as Aula from './aula.js';
 
 const q = new URLSearchParams(location.search), TESTE = q.get('rede') === 'canal', ap = document.getElementById('app');
 const vals = L.vals, NOMES = ['Zefa', 'Tonho', 'Ciça', 'Biu', 'Nena', 'Chico', 'Rosa', 'Dão', 'Lia', 'Juca', 'Marlene', 'Neco', 'Socorro', 'Pedrinho', 'Graça'];
@@ -56,7 +57,12 @@ function pinta() {
   document.body.className = [X.conf.grande && 'grande', X.conf.calmo && 'calmo', X.modo === 'tv' && X.tela === 'jogo' && 'na-tv'].filter(Boolean).join(' ');
   pintar(ap, `<div class="palco-g" data-k="${esc(k)}" ${(X.tela === 'jogo' && (X.ui.cena || X.ui.festaOn)) || X.ui.papel || X.ui.menu ? 'inert' : ''}>${tela()}</div>${X.tela === 'jogo' && X.ui.cena ? T.cena(X) : ''}${X.tela === 'jogo' && X.ui.festaOn ? T.festa(X) : ''}${X.tela === 'jogo' && !X.ui.papel && !X.ui.menu && Som.falando() ? T.narrando() : ''}${X.ui.papel ? T.detalhe(X) : ''}${X.ui.menu ? T.menu(X) : ''}${X.aviso ? `<div class="torrada" data-k="tor">${esc(X.aviso)}</div>` : ''}`);
   if (mudou) window.scrollTo(0, 0);
-  qr(); tique();
+  aula(); qr(); tique();
+}
+/** Liga e desliga o folheto do "Aprenda a jogar" conforme a tela. */
+function aula() {
+  const e = X.tela === 'aprenda' && document.getElementById('aula');
+  if (e) { if (!Aula.ativa()) acordado(); Aula.monta(e, { amb: Som.ambiente, ligado: X.conf.som }); } else if (Aula.ativa()) { Aula.para(); if (X.g) entrouAmb(); else { Som.ambiente(''); if (N.NO_APP) N.acorda(false); } }
 }
 let pend = false; const jaPinta = () => { if (pend) { pend = false; pinta(); } }, p2 = () => { if (!pend) { pend = true; requestAnimationFrame(jaPinta); setTimeout(jaPinta, 120); } };
 let tAviso; function aviso(t) { X.aviso = t; p2(); clearTimeout(tAviso); tAviso = setTimeout(() => { X.aviso = ''; p2(); }, 2600); }
@@ -80,7 +86,7 @@ function chegou(g) {
   if (X.modo === 'mesa' && !presente && g.j[X.eu]) presente = X.rede.presenca(X.code, `j/${X.eu}/on`);
   if (X.modo === 'tv' && !presente && m.fase !== 'fora') presente = X.rede.presenca(X.code, 'meta/tv');
   if (m.seq !== seq) {
-    const abriu = primeiro; seq = m.seq; Som.calar(); const segura = X.ui.segura; X.ui = Object.assign(nova(), { menu: false, novas: X.ui.novas, segura: null }); X.demora = false; proximo.clear(); falouTempo = false;
+    const abriu = primeiro; if (X.tela === 'aprenda' && seq !== -1) { X.tela = 'jogo'; Aula.para(); } seq = m.seq; Som.calar(); const segura = X.ui.segura; X.ui = Object.assign(nova(), { menu: false, novas: X.ui.novas, segura: null }); X.demora = false; proximo.clear(); falouTempo = false;
     if (m.fase === 'sala') { X.ui.novas = null; }
     if (g.ult && g.ult.id !== ultVisto && !abriu) { ultVisto = g.ult.id; abrirCena(g.ult); } else { ultVisto = g.ult ? g.ult.id : null; entrou(abriu); }
   }
@@ -177,7 +183,7 @@ function local(modo, ps, extra) { const r = memoria(), g = { meta: Object.assign
 const muda = f => { const s = X.g.meta.seq; return X.rede.transacao(X.code, g => { if (!g || g.meta.seq !== s) return undefined; f(g); return g; }); };
 const A = {
   ir(e, v) { guardaPerfil(); X.mandou = ''; Som.fx('toque'); X.erro = ''; X.ui.menu = false; X.ui.papel = null; if (v === 'jogo') { X.tela = X.g ? 'jogo' : 'inicio'; } else { if (v === 'inicio' && X.g) desligar(); X.tela = v; if (v === 'entrar') X.code = ''; } p2(); },
-  som() { conf('som', !X.conf.som); }, cf(e, v) { conf(v, !X.conf[v]); }, fala(e, v) { if (v !== 'muda') LS.por('falaAntes', v); conf('fala', v); if (v === 'muda') Som.calar(); else if (e && X.tela === 'ajustes') Som.falar('debate', true); }, cala() { A.fala(null, X.conf.fala === 'muda' ? LS.ler('falaAntes') || 'completa' : 'muda'); aviso(X.conf.fala === 'muda' ? 'Narrador calado. Toque de novo no topo para ligar.' : 'Narrador ligado.'); }, pula() { Som.calar(); p2(); }, narra(e, v) { conf('narra', v); },
+  som() { conf('som', !X.conf.som); Aula.volume(X.conf.som); if (X.conf.som && Aula.ativa()) Aula.amb(); }, cf(e, v) { conf(v, !X.conf[v]); }, fala(e, v) { if (v !== 'muda') LS.por('falaAntes', v); conf('fala', v); if (v === 'muda') Som.calar(); else if (e && X.tela === 'ajustes') Som.falar('debate', true); }, cala() { A.fala(null, X.conf.fala === 'muda' ? LS.ler('falaAntes') || 'completa' : 'muda'); aviso(X.conf.fala === 'muda' ? 'Narrador calado. Toque de novo no topo para ligar.' : 'Narrador ligado.'); }, pula() { Som.calar(); p2(); }, narra(e, v) { conf('narra', v); },
   sim(e, v) { guardaPerfil(); X.perfil.sim = v; Som.fx('marca'); guardaPerfil(); p2(); }, cor(e, v) { guardaPerfil(); X.perfil.cor = v; Som.fx('marca'); guardaPerfil(); p2(); },
   criar() { guardaPerfil(); if (!X.perfil.nome) { X.erro = 'Escreva seu nome primeiro.'; return p2(); }
     tenta(async () => { const r = await redeMesa('#criar'); X.rede = r; let c; for (let i = 0; i < 6; i++) { c = sorteia(4, 'ABCDEFGHJKMNPQRSTUVWXYZ'); if (!(await r.existe(c))) break; } await r.criar(c, { meta: { fase: 'sala', seq: 1, rodada: 0, dono: eu, criado: r.agora(), t0: r.agora(), ate: 0 }, regras: Object.assign({}, L.REGRAS, { estreia: !LS.ler('mesa') }), j: { [eu]: ficha() } }); lembra(c); history.replaceState(null, '', '#r=' + c); ligar(r, c, 'mesa'); }); },
