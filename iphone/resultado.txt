@@ -15,8 +15,8 @@ ok    peça App
 ok    treino começa
 ok    treino chega à noite
 ok    sair da partida
-ok    roda de verdade criada em 1.6s
-ok    partida inteira pela internet: folheto, noite, dia, berlinda, juri, fim
+ok    roda de verdade criada em 1.4s
+FALHA partida inteira pela internet: sala, folheto, noite
 FIM
 --- atualização automática
 ok    baixou a versão do site
