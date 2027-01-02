@@ -1,4 +1,25 @@
 Xcode 26.6
 Build version 17F113
 compilou
-FALHA o site não publicou 47347ec9d6334350
+('com.apple.CoreSimulator.SimRuntime.iOS-26-5', 'iPhone Air', '6021438A-F2FE-4FAB-8823-F0743BA54C91')
+margens e navegador: 420x912 Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148
+ok    abertura da Thomezord toca (muda: false)
+ok    abertura termina sozinha
+ok    início
+ok    voz do narrador abre
+sessão de áudio: auto
+ok    peça Versao
+ok    peça Haptics
+ok    peça KeepAwake
+ok    peça App
+ok    treino começa
+ok    treino chega à noite
+ok    sair da partida
+ok    roda de verdade criada em 1.8s
+ok    partida inteira pela internet: folheto, noite, dia, berlinda, juri, fim
+FIM
+--- atualização automática
+ok    baixou a versão do site
+ok    arquivos novos
+ok    abriu a versão nova e aprovou
+('com.apple.CoreSimulator.SimRuntime.iOS-26-5', 'iPad mini (A17 Pro)', 'ED1E37F8-36C5-4898-8ABF-EE702F531759')
