@@ -5,15 +5,17 @@ const buf = new Map();
 export const aoFalar = f => { avisa = f; };
 export const falando = () => !!tocando;
 export function ajustar(c) { Object.assign(conf, c); if (mestre) mestre.gain.value = conf.som ? 1 : 0; if (!conf.musica) ambiente(''); }
+// No iPhone, a chavinha de silêncio cala os efeitos. O celular que narra é exceção: a roda inteira precisa ouvir.
+const sessao = t => { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch (e) {} };
 export async function acordar() {
-  if (!ctx) {
+  if (!ctx) { sessao('ambient');
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     ctx = new A(); mestre = ctx.createGain(); mestre.gain.value = conf.som ? 1 : 0; mestre.connect(ctx.destination);
     const g = v => { const x = ctx.createGain(); x.gain.value = v; x.connect(mestre); return x; }; trilha = g(.34); efeitos = g(.8); voz = g(1);
     fetch('voz/indice.json').then(r => r.json()).then(j => { indice = j; }).catch(() => {});
     const a = amb; amb = ''; if (a) ambiente(a);
   }
-  if (ctx.state === 'suspended') try { await ctx.resume(); } catch (e) {}
+  if (ctx.state !== 'running') try { await ctx.resume(); } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden && !tocando) ctx.suspend(); else ctx.resume(); });
 
@@ -29,7 +31,7 @@ export async function falar(chave, forca) {
   try {
     const b = await carregar(chave + i); if (vez !== pedido) return 0; calar(); pedido = vez; const s = ctx.createBufferSource(); s.buffer = b; s.connect(voz); tocando = s; avisa();
     trilha.gain.cancelScheduledValues(ctx.currentTime); trilha.gain.setTargetAtTime(.1, ctx.currentTime, .12);
-    s.start(); return new Promise(ok => { s.onended = () => { const inteira = tocando === s; if (inteira) { tocando = null; avisa(); trilha.gain.setTargetAtTime(.34, ctx.currentTime, .5); } ok(inteira ? b.duration : 0); }; });
+    sessao('playback'); s.start(); return new Promise(ok => { s.onended = () => { const inteira = tocando === s; if (inteira) { tocando = null; avisa(); trilha.gain.setTargetAtTime(.34, ctx.currentTime, .5); } ok(inteira ? b.duration : 0); }; });
   } catch (e) { return 0; }
 }
 export function calar() { pedido++; if (tocando) { const s = tocando; tocando = null; try { s.stop(); } catch (e) {} trilha.gain.setTargetAtTime(.34, ctx.currentTime, .3); avisa(); } }

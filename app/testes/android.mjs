@@ -18,7 +18,7 @@ async function liga(url) {
   return { ws, cmd, js, ate, tem, toca, escreve: (s, v) => js(`(()=>{const i=document.querySelector(${JSON.stringify(s)});i.value=${JSON.stringify(v)};i.dispatchEvent(new Event('input',{bubbles:true}))})()`) };
 }
 async function app() {
-  for (let i = 0; i < 40; i++) { await dorme(1000); const p = pid(); if (!p) continue; try { sh(`adb forward tcp:9333 localabstract:webview_devtools_remote_${p}`); const x = (await (await fetch('http://127.0.0.1:9333/json')).json()).find(x => x.type === 'page'); if (x) return await liga(x.webSocketDebuggerUrl); } catch {} }
+  for (let i = 0; i < 40; i++) { await dorme(1000); const p = pid(); if (!p) continue; try { sh(`adb forward tcp:9333 localabstract:webview_devtools_remote_${p}`); const x = (await (await fetch('http://127.0.0.1:9333/json')).json()).find(x => x.type === 'page'); if (x) { const p = await liga(x.webSocketDebuggerUrl); await dorme(1200); await p.js("document.getElementById('estudio')?.click()").catch(() => {}); return p; } } catch {} }
   throw Error('o app não abriu');
 }
 async function navegador(url) { const x = await (await fetch('http://127.0.0.1:9444/json/new?' + encodeURIComponent(url), { method: 'PUT' })).json(); return liga(x.webSocketDebuggerUrl); }
@@ -33,7 +33,7 @@ let A;
 try {
   sh('adb logcat -G 8M');
   // 1. Sem internet: o jogo inteiro vem dentro do app
-  sh('adb shell cmd connectivity airplane-mode enable'); abre(); await dorme(500); foto('01-abertura'); A = await app();
+  sh('adb shell cmd connectivity airplane-mode enable'); abre(); for (const [n, s] of [['01-abertura', 1200], ['01-estudio', 2600], ['01-nome', 1500]]) { await dorme(s); foto(n); } A = await app();
   ok(await A.tem('[data-a=ir][data-v=criar]', 30), 'início abre sem internet'); await dorme(1500); foto('02-inicio');
   const velha = await A.js("fetch('versao.json').then(r=>r.json()).then(v=>v.v)"); nota('versão de dentro do app: ' + velha);
   nota('margens e navegador: ' + await A.js("(()=>{const d=document.createElement('i');d.style.cssText='position:fixed;height:env(safe-area-inset-top);width:env(safe-area-inset-bottom)';document.body.append(d);const q=d.getBoundingClientRect();d.remove();return q.height+' '+q.width+' '+innerWidth+'x'+innerHeight+' '+navigator.userAgent})()"));
@@ -65,7 +65,7 @@ try {
   await A.toca('[data-a=mandar]'); let fora = false; for (let i = 0; i < 20 && !fora; i++) { await dorme(1000); fora = /ChooserActivity|ResolverActivity|intentresolver/i.test(sh('adb shell dumpsys activity activities').match(/topResumedActivity=.*/)?.[0] || ''); } ok(fora, 'folheto abre a folha de compartilhar'); foto('11-compartilhar'); voltar(); await dorme(1500);
   // 4. Convite do WhatsApp cai no app, dentro da roda
   await A.js("__uivo.rede.apagar(__uivo.code)"); await dorme(1500); A.ws.close(); sh(`adb shell am force-stop ${ID}`);
-  await S.js("location.hash=''"); await dorme(4000); await S.tem('[data-a=ir][data-v=criar]'); await S.toca('[data-a=ir][data-v=criar]'); await S.toca('[data-a=criar]'); ok(await S.tem('.codao', 30), 'site abre outra roda'); const c2 = await S.js('__uivo.code');
+  await S.js("sessionStorage.setItem('estudio',1);location.hash=''"); await dorme(4000); await S.tem('[data-a=ir][data-v=criar]'); await S.toca('[data-a=ir][data-v=criar]'); await S.toca('[data-a=criar]'); ok(await S.tem('.codao', 30), 'site abre outra roda'); const c2 = await S.js('__uivo.code');
   sh(`adb shell pm verify-app-links --re-verify ${ID}`); await dorme(12000); nota(sh(`adb shell pm get-app-links ${ID}`).trim());
   sh(`adb shell "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${SITE}#r=${c2}'"`); await dorme(3000); ok(frente(), 'convite abre o app, não o navegador'); if (!frente()) abre(`-a android.intent.action.VIEW -d '${SITE}#r=${c2}' ${ID}`);
   A = await app(); ok(await A.ate(`__uivo.code==='${c2}'&&!!__uivo.g`, 30), 'convite leva para a roda certa'); await dorme(1200); foto('12-convite'); await A.toca('[data-a=entrar]'); ok(await S.ate("Object.values(__uivo.g.j).some(j=>j.nome==='App')", 20), 'entrou na roda aberta pelo site');

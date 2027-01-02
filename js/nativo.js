@@ -1,6 +1,6 @@
-// Ponte com o app Android. Na página comum, NO_APP é falso e nada daqui age. O app usa estes mesmos arquivos (ver app/LEIAME.md).
+// Ponte com os apps de Android e iPhone. Na página comum, NO_APP é falso e nada daqui age. O app usa estes mesmos arquivos (ver app/LEIAME.md).
 const C = window.Capacitor;
-export const NO_APP = !!(C && C.isNativePlatform && C.isNativePlatform()), SITE = 'https://aviladorme.com.br/';
+export const NO_APP = !!(C && C.isNativePlatform && C.isNativePlatform()), IPHONE = NO_APP && !!C.getPlatform && C.getPlatform() === 'ios', SITE = 'https://aviladorme.com.br/';
 const chama = (peca, f, o = {}) => C.nativePromise(peca, f, o), calado = p => p.catch(() => {}), ouve = (ev, f) => C.nativeCallback('App', 'addListener', { eventName: ev }, f);
 const prazo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('tempo')), ms))]);
 const codigo = u => { const m = /#(r|tv)=([a-z]{4})\b/i.exec(u || ''); return m ? `#${m[1].toLowerCase()}=${m[2].toUpperCase()}` : ''; };
@@ -18,6 +18,8 @@ export async function convite() {
   try { const v = JSON.parse(localStorage.getItem('uivo2_retoma') || 'null'); localStorage.removeItem('uivo2_retoma'); if (v && Date.now() - v.t < 6e4 && v.h) return v.h; } catch (e) {}
   try { const { url } = (await prazo(chama('App', 'getLaunchUrl'), 1500)) || {}; if (!url || sessionStorage.getItem('abriu') === url) return ''; sessionStorage.setItem('abriu', url); return codigo(url); } catch (e) { return ''; }
 }
+/** O iPhone não tem navigator.vibrate: usa o motor de toques dele. Aceita um número ou uma sequência [vibra, pausa, vibra…]. */
+export function vibra(p) { let t = 0; [].concat(p).forEach((ms, i) => { if (i % 2 === 0) setTimeout(() => calado(chama('Haptics', 'impact', { style: ms > 60 ? 'HEAVY' : ms > 25 ? 'MEDIUM' : 'LIGHT' })), t); t += ms; }); }
 export const acorda = sim => calado(chama('KeepAwake', sim ? 'keepAwake' : 'allowSleep'));
 export async function manda(blob, texto) {
   const data = await new Promise((ok, no) => { const l = new FileReader(); l.onload = () => ok(l.result.split(',')[1]); l.onerror = no; l.readAsDataURL(blob); });

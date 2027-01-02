@@ -1,0 +1,64 @@
+# Monta o pacote de loja do iPhone. Sem as chaves da Apple, só confere se a versão de loja compila.
+# Com as chaves (segredos APPLE_*), assina; e só envia ao TestFlight se "enviar" for marcado à mão.
+# Minuto de Mac gasta 10 vezes a cota.
+name: iPhone loja
+on:
+  workflow_dispatch:
+    inputs:
+      enviar: { description: 'Enviar ao App Store Connect', type: boolean, default: false }
+  push:
+    branches: [main]
+    paths: ['.github/workflows/iphone-loja.yml']
+permissions:
+  contents: write
+concurrency: { group: iphone-loja, cancel-in-progress: true }
+jobs:
+  loja:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: app } }
+    env:
+      TIME: ${{ secrets.APPLE_TIME }}
+      CHAVE_ID: ${{ secrets.APPLE_CHAVE_ID }}
+      EMISSOR: ${{ secrets.APPLE_EMISSOR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci
+      - run: npm run sync ios
+      - name: Montar o pacote
+        env: { CHAVE_P8: '${{ secrets.APPLE_CHAVE_P8 }}' }
+        shell: bash
+        run: |
+          mkdir -p fotos/iphone-loja; R=fotos/iphone-loja/resultado.txt; xcodebuild -version | tee $R
+          A=(-project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath /tmp/App.xcarchive CURRENT_PROJECT_VERSION=${{ github.run_number }})
+          if [ -n "$TIME" ]; then
+            printf '%s' "$CHAVE_P8" > /tmp/chave.p8
+            A+=(DEVELOPMENT_TEAM="$TIME" -allowProvisioningUpdates -authenticationKeyPath /tmp/chave.p8 -authenticationKeyID "$CHAVE_ID" -authenticationKeyIssuerID "$EMISSOR")
+            echo "assinado: sim" >> $R
+          else A+=(CODE_SIGNING_ALLOWED=NO); echo "assinado: não (faltam as chaves da Apple)" >> $R; fi
+          set -o pipefail
+          xcodebuild "${A[@]}" archive > /tmp/xc.log 2>&1 || (grep -E "error:|BUILD|ARCHIVE" /tmp/xc.log | head -40 | tee -a $R; exit 1)
+          P=/tmp/App.xcarchive/Products/Applications/App.app; echo "montou o pacote" >> $R
+          for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion DTSDKName ITSAppUsesNonExemptEncryption; do echo "$k: $(/usr/libexec/PlistBuddy -c "Print $k" $P/Info.plist)" >> $R; done
+          test -f $P/PrivacyInfo.xcprivacy && echo "ok    manifesto de privacidade" >> $R || echo "FALHA sem manifesto de privacidade" >> $R
+          test -f $P/public/versao.json && echo "ok    jogo no pacote: $(head -c 60 $P/public/versao.json)" >> $R || echo "FALHA sem o jogo" >> $R
+          grep -q "teste.txt" $P/public/index.html && echo "FALHA robô de teste no pacote" >> $R || echo "ok    sem robô de teste" >> $R
+          du -sh $P | cut -f1 | sed 's/^/tamanho: /' >> $R; cat $R; ! grep -q FALHA $R
+      - name: Enviar ao App Store Connect
+        if: ${{ inputs.enviar }}
+        shell: bash
+        run: |
+          test -n "$TIME" || { echo "Faltam as chaves da Apple"; exit 1; }
+          cat > /tmp/exporta.plist <<P
+          <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>teamID</key><string>$TIME</string></dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath /tmp/App.xcarchive -exportOptionsPlist /tmp/exporta.plist -exportPath /tmp/saida -allowProvisioningUpdates -authenticationKeyPath /tmp/chave.p8 -authenticationKeyID "$CHAVE_ID" -authenticationKeyIssuerID "$EMISSOR"
+          echo "enviado" >> fotos/iphone-loja/resultado.txt
+      - name: Apagar a chave
+        if: always()
+        run: rm -f /tmp/chave.p8
+      - name: Guardar o resultado no ramo capturas
+        if: always()
+        run: ../ferramentas/guarda-fotos.sh iphone-loja fotos/iphone-loja

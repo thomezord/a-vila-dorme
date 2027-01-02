@@ -8,6 +8,7 @@ import { registrar } from './conquistas.js';
 import { cartaz } from './cartaz.js';
 import * as Som from './som.js';
 import * as N from './nativo.js';
+import * as E from './estudio.js';
 
 const q = new URLSearchParams(location.search), TESTE = q.get('rede') === 'canal', ap = document.getElementById('app');
 const vals = L.vals, NOMES = ['Zefa', 'Tonho', 'Ciça', 'Biu', 'Nena', 'Chico', 'Rosa', 'Dão', 'Lia', 'Juca', 'Marlene', 'Neco', 'Socorro', 'Pedrinho', 'Graça'];
@@ -24,7 +25,9 @@ const X = window.__uivo = {
 };
 Som.ajustar(X.conf); Som.aoFalar(() => p2()); X.falando = Som.falando; X.narra = () => narrando(); let abertura = false;
 const agora = () => (X.rede ? X.rede.agora() : Date.now());
-const vibra = p => { if (X.conf.vibra && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
+const vibra = p => { if (X.conf.vibra && N.IPHONE) return N.vibra(p); if (X.conf.vibra && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
+/** Dentro do app do iPhone a área de transferência nova não existe; esta serve para os dois. */
+const copiaAntiga = t => { const x = document.createElement('textarea'); x.value = t; x.style.cssText = 'position:fixed;opacity:0;top:0'; document.body.append(x); x.focus(); x.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} x.remove(); return ok ? Promise.resolve() : Promise.reject(); };
 const casa = () => (N.NO_APP ? N.SITE : location.origin + location.pathname), link = () => casa() + '#r=' + X.code;
 const narrando = () => X.conf.narra === 'sim' || (X.conf.narra === 'auto' && (X.modo !== 'mesa' || (X.dono() && !(X.g && X.g.meta.tv))));
 const falar = k => (narrando() ? Som.falar(k) : Promise.resolve(0)), fx = k => narrando() && Som.fx(k), amb = k => Som.ambiente(narrando() ? k : '');
@@ -169,7 +172,7 @@ const ficha = o => Object.assign({ nome: X.perfil.nome, sim: X.perfil.sim, cor: 
 /** Antes de entrar numa roda, o app se iguala ao site, para todo mundo jogar a mesma versão. */
 async function redeMesa(h) { if (N.NO_APP && (await N.emDia(h)) === 'velho') throw new Error('velho'); return TESTE ? (X._c = X._c || canal()) : firebaseRede(); }
 function lembra(c) { const l = LS.ler('salas', []).filter(s => s.c !== c); l.push({ c, t: Date.now() }); LS.por('salas', l); LS.por('ultima', { c, t: Date.now() }); }
-async function tenta(f) { X.ocupado = true; X.erro = ''; p2(); try { await f(); } catch (e) { console.error(e); X.erro = e && e.message === 'velho' ? 'Saiu uma versão nova do jogo. Atualize o app na Play Store para entrar na roda. Se tiver pressa, jogue por aviladorme.com.br.' : e && e.message === 'nada' ? 'Não achei essa roda. Confira o código.' : 'Sem conexão com a roda. Veja a internet e tente de novo.'; } X.ocupado = false; p2(); }
+async function tenta(f) { X.ocupado = true; X.erro = ''; p2(); try { await f(); } catch (e) { console.error(e); X.erro = e && e.message === 'velho' ? 'Saiu uma versão nova do jogo. Atualize o app na loja para entrar na roda. Se tiver pressa, jogue por aviladorme.com.br.' : e && e.message === 'nada' ? 'Não achei essa roda. Confira o código.' : 'Sem conexão com a roda. Veja a internet e tente de novo.'; } X.ocupado = false; p2(); }
 function local(modo, ps, extra) { const r = memoria(), g = { meta: Object.assign({ fase: 'sala', seq: 1, rodada: 0, dono: ps[0].id, criado: Date.now(), t0: Date.now(), ate: 0 }), regras: Object.assign({}, L.REGRAS, extra), j: Object.fromEntries(ps.map((p, i) => [p.id, { nome: p.nome, sim: p.sim, cor: p.cor, ord: i, bot: !!p.bot }])) }; return { r, g }; }
 const muda = f => { const s = X.g.meta.seq; return X.rede.transacao(X.code, g => { if (!g || g.meta.seq !== s) return undefined; f(g); return g; }); };
 const A = {
@@ -189,7 +192,7 @@ const A = {
   treinar() { const n = X.tr.n, pp = X.tr.papel, ps = [{ id: 'eu', nome: X.perfil.nome || 'Você', sim: X.perfil.sim, cor: X.perfil.cor }].concat(L.embaralha(NOMES).slice(0, n - 1).map((nm, i) => ({ id: 'b' + i, nome: nm, sim: SIMBOLOS.filter(s => s !== X.perfil.sim)[i], cor: CORES[(i * 5 + 2) % 6], bot: true })));
     const { r, g } = local('treino', ps, { debate: 0 }); if (X.tr.sur && (!pp || pp === 'morador' || L.possiveis(n).includes(pp))) g.elenco = { surpresa: 1 }; else if (pp && pp !== 'morador') { const c = L.sugestao(n); if (!c[pp]) { c[pp] = 1; g.elenco = c; } } L.comecar(g, Math.random, Date.now(), pp ? { eu: pp } : null); r.criar('T', g); X.eu = 'eu'; ligar(r, 'T', 'treino'); primeiro = false; },
   // sala
-  zap() { window.open('https://wa.me/?text=' + encodeURIComponent('Bora jogar A Vila Dorme? A assombração já acordou. Entra aqui: ' + link()), '_blank'); }, copiar() { (navigator.clipboard ? navigator.clipboard.writeText(link()) : Promise.reject()).then(() => aviso('Link copiado'), () => aviso(link())); },
+  zap() { window.open('https://wa.me/?text=' + encodeURIComponent('Bora jogar A Vila Dorme? A assombração já acordou. Entra aqui: ' + link()), '_blank'); }, copiar() { (navigator.clipboard ? navigator.clipboard.writeText(link()) : copiaAntiga(link())).then(() => aviso('Link copiado'), () => aviso(link())); },
   abre(e, v) { X.ui[v] = !X.ui[v]; p2(); }, sorte(e, v) { X.ui.elenco = false; minha({ elenco: v ? { surpresa: 1 } : null }); }, rg(e, v) { const [k, x] = v.split(':'); minha({ ['regras/' + k]: k === 'debate' ? +x : x }); }, rgb(e, v) { minha({ ['regras/' + v]: !L.regras(X.g)[v] }); },
   el(e, v) { const c = Object.assign({}, L.elenco(X.g)); c[v] = Math.max(0, Math.min(v === 'lobo' ? 4 : 1, (c[v] || 0) + +e.dataset.d)); if (!c[v]) delete c[v]; Som.fx('marca'); minha({ elenco: c }); }, elAuto() { minha({ elenco: null }); },
   robo() { const g = X.g, us = L.pids(g).map(p => g.j[p].nome), n = NOMES.find(x => !us.includes(x)) || 'Robô'; const i = L.pids(g).length; minha({ ['j/b' + sorteia(6)]: { nome: n, sim: SIMBOLOS.find(s => !L.pids(g).some(p => g.j[p].sim === s)) || 'pote', cor: CORES[(i * 5 + 1) % 6], ord: agora(), bot: true } }); },
@@ -258,10 +261,10 @@ function abre() {
 }
 if (N.NO_APP) {
   // Botão voltar do Android: fecha o que está por cima, depois volta de tela; no início, sai do app.
-  N.ligar({ parado: () => !X.g && X.tela === 'inicio' && !X.ui.menu, voltar() { if (X.ui.menu || X.ui.papel) A.fecha(); else if (X.tela === 'jogo' && X.g) A.menu(); else if (X.tela !== 'inicio') A.ir(null, X.g ? 'jogo' : 'inicio'); else return false; return true; } });
-  N.convite().then(c => { if (c === '#criar') X.tela = 'criar'; else if (c) history.replaceState(null, '', c); abre(); if (!c) N.emDia(); });
+  N.ligar({ parado: () => !X.g && X.tela === 'inicio' && !X.ui.menu && !E.passando, voltar() { if (E.pula()) return true; if (X.ui.menu || X.ui.papel) A.fecha(); else if (X.tela === 'jogo' && X.g) A.menu(); else if (X.tela !== 'inicio') A.ir(null, X.g ? 'jogo' : 'inicio'); else return false; return true; } });
+  N.convite().then(c => { if (c === '#criar') X.tela = 'criar'; else if (c) history.replaceState(null, '', c); const ab = c ? null : E.abertura(X.conf.som); abre(); if (ab) ab.then(() => N.emDia()); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !X.g && X.tela === 'inicio') N.emDia(); });
-} else abre();
+} else { if (!location.hash && !location.search) E.abertura(X.conf.som); abre(); }
 setTimeout(faxina, 8000);
 addEventListener('hashchange', () => location.reload());
 if ('serviceWorker' in navigator && !TESTE && !N.NO_APP && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

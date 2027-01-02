@@ -5,7 +5,7 @@ Roda sozinho a cada commit (ferramentas/ganchos/pre-commit). Com --confere, só 
 import glob, hashlib, json, os, re, sys, time
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 APP_MINIMO = 1  # número da menor versão do app (loja) que entende este jogo. Só aumentar quando uma mudança exigir peça nova do celular.
-ARQUIVOS = sorted(['index.html', 'estilo.css', 'manifest.webmanifest'] + [f for p in ('js', 'lib', 'img', 'fontes', 'voz') for f in glob.glob(p + '/**', recursive=True) if os.path.isfile(f)])
+ARQUIVOS = sorted(['index.html', 'estilo.css', 'manifest.webmanifest'] + [f for p in ('js', 'lib', 'img', 'fontes', 'voz', 'estudio') for f in glob.glob(p + '/**', recursive=True) if os.path.isfile(f)])
 sha = lambda b: hashlib.sha256(b).hexdigest()
 def calcula():
     ruins = [f for f in ARQUIVOS if not re.fullmatch(r'[A-Za-z0-9_./-]+', f)]; assert not ruins, f'nome de arquivo fora do padrão: {ruins}'
